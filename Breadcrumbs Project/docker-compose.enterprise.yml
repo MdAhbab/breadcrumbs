@@ -1,0 +1,219 @@
+# ==============================================================================
+# Breadcrumbs: Enterprise Production Docker Compose Stack
+# Target: United Group RMG & Textile Facilities (Factory Edge Vault + Sync Node)
+# ==============================================================================
+# Quick start:
+#   1. ./ops/generate_secrets.sh > .env.enterprise
+#   2. docker compose --env-file .env.enterprise -f docker-compose.enterprise.yml up -d --build
+#   3. ./ops/verify_readiness.sh https://localhost --insecure
+#
+# Optional PostgreSQL Vault backend (replaces local SQLite vault when enabled):
+#   docker compose --profile postgres --env-file .env.enterprise -f docker-compose.enterprise.yml up -d
+# ==============================================================================
+
+name: breadcrumbs-enterprise
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Core Application: FastAPI + Permissioned Ledger + 18 KB CPU AI Detector
+  # ----------------------------------------------------------------------------
+  # Zero GPU required: the 3,796-parameter (18 KB) anomaly detector runs on CPU
+  # inside this process in ~1 ms per document. Persistent volumes preserve both
+  # the encrypted off-chain Factory Vault and the on-chain block & world-state
+  # store across container restarts and image upgrades.
+  breadcrumbs-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: unitedgroup/breadcrumbs-enterprise:1.0.0
+    container_name: breadcrumbs-api
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      BREADCRUMBS_DEBUG: "false"
+      BREADCRUMBS_SECRET_KEY: "${BREADCRUMBS_SECRET_KEY:?Set BREADCRUMBS_SECRET_KEY in .env.enterprise (run ./ops/generate_secrets.sh)}"
+      BREADCRUMBS_FIELD_ENCRYPTION_KEY: "${BREADCRUMBS_FIELD_ENCRYPTION_KEY:?Set BREADCRUMBS_FIELD_ENCRYPTION_KEY in .env.enterprise}"
+      BREADCRUMBS_TOTP_SECRET: "${BREADCRUMBS_TOTP_SECRET:-}"
+      # Frictionless evaluation default (false); set true on public gateways to enforce RFC-6238 TOTP
+      BREADCRUMBS_ENFORCE_TOTP: "${BREADCRUMBS_ENFORCE_TOTP:-false}"
+      BREADCRUMBS_TOKEN_TTL_MINUTES: "${BREADCRUMBS_TOKEN_TTL_MINUTES:-480}"
+      BREADCRUMBS_DATABASE_URL: "${BREADCRUMBS_DATABASE_URL:-sqlite:////var/lib/breadcrumbs/vault/breadcrumbs.db}"
+      BREADCRUMBS_LEDGER_PATH: "${BREADCRUMBS_LEDGER_PATH:-/var/lib/breadcrumbs/ledger/ledger.db}"
+      BREADCRUMBS_ANCHOR_MODULUS_BITS: "${BREADCRUMBS_ANCHOR_MODULUS_BITS:-3072}"
+      BREADCRUMBS_ANCHOR_MINIMUM_ITERATIONS: "${BREADCRUMBS_ANCHOR_MINIMUM_ITERATIONS:-262144}"
+      BREADCRUMBS_CORS_ORIGINS: '${BREADCRUMBS_CORS_ORIGINS:-["https://breadcrumbs.united.com.bd"]}'
+    volumes:
+      - vault_data:/var/lib/breadcrumbs/vault
+      - ledger_data:/var/lib/breadcrumbs/ledger
+    expose:
+      - "8000"
+    networks:
+      - breadcrumbs_internal
+    # Note: First boot with 3072-bit RSA accumulator ceremony + 688-doc seed takes
+    # ~45-90s in a background thread while /api/health immediately returns HTTP 200
+    # {"status": "building", ...}. Subsequent restarts reload persistent SQLite blocks
+    # in <2 seconds.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=4).status==200 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 18
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 6G
+        reservations:
+          cpus: "1.0"
+          memory: 1G
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "5"
+
+  # ----------------------------------------------------------------------------
+  # 2. Edge Gateway: Nginx TLS 1.3 Reverse Proxy, Rate Limiting & Hardened Headers
+  # ----------------------------------------------------------------------------
+  nginx-gateway:
+    image: nginx:1.27-alpine
+    container_name: breadcrumbs-nginx
+    restart: unless-stopped
+    depends_on:
+      breadcrumbs-api:
+        condition: service_healthy
+    ports:
+      - "${BREADCRUMBS_HTTP_PORT:-80}:80"
+      - "${BREADCRUMBS_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./ops/nginx.enterprise.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${BREADCRUMBS_TLS_CERT_DIR:-./ops/certs}:/etc/nginx/certs:ro
+      - nginx_logs:/var/log/nginx
+    networks:
+      - breadcrumbs_internal
+      - breadcrumbs_edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:80/nginx-health | grep -q '^ok$'"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "25m"
+        max-file: "5"
+
+  # ----------------------------------------------------------------------------
+  # 3. Automated Encrypted Vault & Ledger Backup Sidecar
+  # ----------------------------------------------------------------------------
+  # Performs atomic online SQLite hot backups (or pg_dump when using PostgreSQL),
+  # computes SHA-256 digests, encrypts archives with AES-256-CBC PBKDF2, prunes
+  # local retention (30 daily + 12 monthly archives), and optionally syncs to
+  # offsite S3-compatible object storage every BACKUP_INTERVAL_SECONDS (default 24h).
+  vault-backup:
+    image: python:3.11-slim
+    container_name: breadcrumbs-vault-backup
+    restart: unless-stopped
+    depends_on:
+      breadcrumbs-api:
+        condition: service_healthy
+    environment:
+      VAULT_DB_PATH: "/var/lib/breadcrumbs/vault/breadcrumbs.db"
+      LEDGER_DB_PATH: "/var/lib/breadcrumbs/ledger/ledger.db"
+      BREADCRUMBS_DATABASE_URL: "${BREADCRUMBS_DATABASE_URL:-sqlite:////var/lib/breadcrumbs/vault/breadcrumbs.db}"
+      BACKUP_ROOT: "/var/backups/breadcrumbs"
+      BACKUP_PASSPHRASE: "${BACKUP_PASSPHRASE:?Set BACKUP_PASSPHRASE in .env.enterprise}"
+      BACKUP_DAILY_RETENTION: "${BACKUP_DAILY_RETENTION:-30}"
+      BACKUP_MONTHLY_RETENTION: "${BACKUP_MONTHLY_RETENTION:-12}"
+      BACKUP_INTERVAL_SECONDS: "${BACKUP_INTERVAL_SECONDS:-86400}"
+      BACKUP_OFFSITE_S3_URI: "${BACKUP_OFFSITE_S3_URI:-}"
+      SITE_IDENTIFIER: "${SITE_IDENTIFIER:-ug-depz-gunze-01}"
+    volumes:
+      - vault_data:/var/lib/breadcrumbs/vault:ro
+      - ledger_data:/var/lib/breadcrumbs/ledger:ro
+      - backup_archives:/var/backups/breadcrumbs
+      - ./ops/backup_vault.sh:/usr/local/bin/backup_vault.sh:ro
+    entrypoint: ["/bin/bash", "/usr/local/bin/backup_vault.sh", "--daemon"]
+    networks:
+      - breadcrumbs_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ----------------------------------------------------------------------------
+  # 4. Optional Dedicated PostgreSQL Off-Chain Vault (--profile postgres)
+  # ----------------------------------------------------------------------------
+  # Enable for high-concurrency multi-plant hubs by setting:
+  #   BREADCRUMBS_DATABASE_URL=postgresql+psycopg://breadcrumbs:${POSTGRES_PASSWORD}@vault-postgres:5432/breadcrumbs_vault
+  vault-postgres:
+    image: postgres:16-alpine
+    container_name: breadcrumbs-vault-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-breadcrumbs}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me-in-env}"
+      POSTGRES_DB: "${POSTGRES_DB:-breadcrumbs_vault}"
+    volumes:
+      - pg_vault_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    networks:
+      - breadcrumbs_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-breadcrumbs} -d ${POSTGRES_DB:-breadcrumbs_vault}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  breadcrumbs_internal:
+    driver: bridge
+    internal: true
+  breadcrumbs_edge:
+    driver: bridge
+
+volumes:
+  vault_data:
+    name: breadcrumbs_vault_data
+  ledger_data:
+    name: breadcrumbs_ledger_data
+  backup_archives:
+    name: breadcrumbs_backup_archives
+  nginx_logs:
+    name: breadcrumbs_nginx_logs
+  pg_vault_data:
+    name: breadcrumbs_pg_vault_data

@@ -4,9 +4,40 @@
 .recs__eyebrow { color: var(--ink-quiet); margin: 0 0 6px; }
 .recs__lede { margin: 8px 0 0; max-width: 62ch; }
 
+.recs__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+.recs__pill {
+  padding: 5px 11px;
+  border: 1px solid var(--thread-35);
+  border-radius: var(--r-sm);
+  background: var(--calico);
+  color: var(--ink-80);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color var(--m-instant), background var(--m-instant), color var(--m-instant);
+}
+
+.recs__pill:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+.recs__pill.is-on {
+  background: var(--indigo-vat);
+  border-color: var(--indigo-vat);
+  color: var(--raw-cotton);
+}
+
 .recs__filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 14px;
   padding: 16px 18px;
   margin-bottom: 18px;
@@ -22,6 +53,9 @@
   gap: 5px;
   min-width: 148px;
 }
+
+.recs__search { flex: 1; min-width: 200px; }
+.recs__clear { align-self: flex-end; }
 
 .recs__pick .stamp-type,
 .recs__search .stamp-type { color: var(--ink-quiet); }

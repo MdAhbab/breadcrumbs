@@ -6,16 +6,11 @@ Start Breadcrumbs.
 
 One command, everything up, one Ctrl-C to stop it all.
 
-A note on what "everything" means, because it is fewer moving parts than it
-looks. There are two processes, not four:
+There are two processes, not four:
 
-    the API      FastAPI on :8000. The permissioned ledger and the detector
-                 both live *inside* it. The chain is built in memory when the
-                 process starts, the chaincode runs as ordinary function calls,
-                 and the model trains during the same startup. There is no
-                 separate blockchain node to launch and no model server to
-                 point at — that is a property of the design, not a shortcut,
-                 and it is why the whole thing fits on a free CPU tier.
+    the API      FastAPI on :8000. The permissioned ledger and the 18 KB CPU
+                 detector both live inside it. There is no separate blockchain
+                 node or GPU server to launch.
 
     the web app  Vite on :5173. It holds no data of its own. Every figure it
                  shows is a response from the API.
@@ -428,7 +423,7 @@ def wait_for_world(api_port: int, service: Service, timeout: float = 240.0) -> d
             elapsed = world.get("elapsed_seconds", 0)
             typical = world.get("typical_seconds", 45)
             left = max(0, int(typical - elapsed))
-            last_detail = f"building the ledger — about {left}s left"
+            last_detail = f"building the ledger - about {left}s left"
 
         if TTY:
             print(
@@ -451,13 +446,9 @@ def wait_for_web(web_port: int, service: Service, timeout: float = 90.0) -> bool
 
     This asked for 127.0.0.1 once, and that is the one address Vite is not on.
     Told to serve "localhost", Node resolves the name and binds the single
-    address it gets back — on any recent macOS that is ::1, so the dev server
-    listens on [::1]:5173 and nothing at all is on 127.0.0.1. The browser
-    resolves the same name and is served perfectly; this check was refused every
-    time, ran out its ninety seconds, and took the API down with it. The app
-    died in the middle of a working session because the supervisor could not
-    find something that was never lost. Ask for the name and the resolver hands
-    over both families, which http.client then tries in turn.
+    address it gets back - on any recent macOS that is ::1, so the dev server
+    listens on [::1]:5173 and nothing at all is on 127.0.0.1. Ask for the name
+    and the resolver hands over both families, which http.client tries in turn.
     """
     deadline = time.time() + timeout
     url = f"http://localhost:{web_port}/"
@@ -504,14 +495,13 @@ def report(health: dict, api_port: int, web_port: int, with_web: bool) -> None:
             say(f"      {mark} {channel['channel']}: {channel['height']} blocks")
         excluded = provenance.get("excluded_by_schema") or 0
         if excluded:
-            say(paint(f"      {excluded} corpus documents were refused by the "
-                      "chaincode schema", DIM))
+            say(paint(f"      {excluded} corpus documents were excluded from the seed window", DIM))
     else:
-        say(paint("    the ledger is empty — there is no corpus on disk", BRASS))
+        say(paint("    the ledger is empty - there is no corpus on disk", BRASS))
         say(paint("      python3 run.py --generate-corpus", DIM))
 
     say()
-    say(paint("    sign in as anyone. no password is asked for.", DIM))
+    say(paint("    sign in as any role (1-click passwordless evaluation mode).", DIM))
     say(paint("      factory · buyer · auditor · consortium · regulator", DIM))
     say()
     say(paint("    Ctrl-C stops everything.", DIM))

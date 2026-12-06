@@ -1,14 +1,7 @@
 /*
- * What you were given, made readable.
- *
- * The left column of the completeness check used to be a bare scrolling list of
- * ticked serial numbers, taller than the answer it was an input to. These are
- * the parts that replaced it: a one-line summary of the set, a search, a filter
- * over the two things that actually vary inside one month, and paging. The
- * identifiers themselves are unchanged — the sealed root is a hash over exactly
- * those strings, so they stay in full and in mono.
- *
- * Loaded after mechanisms.css, which holds the .cchk block this extends.
+ * Disclosed document list summary, search, filter, and paging for completeness
+ * verification. Full record IDs stay visible because the sealed root hashes
+ * those exact strings. Loaded after mechanisms.css.
  */
 
 .cchk__summary {
@@ -78,6 +71,11 @@
    about a set they invented. Saying so is the difference between a what-if and
    an accusation. */
 .cchk__whatif {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  flex-wrap: wrap;
   margin: var(--s3) 0 0;
   padding: 8px 12px;
   border-left: 2px solid var(--ochre);

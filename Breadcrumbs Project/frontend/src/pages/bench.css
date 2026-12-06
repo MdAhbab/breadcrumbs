@@ -52,6 +52,7 @@
 .benchtable tbody th { font-weight: 400; }
 .benchtable td.dim { color: var(--ink-quiet); }
 .benchtable tr.is-fail { background: var(--madder-wash); }
+.bench__res { display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 @media (max-width: 640px) {
   .benchtable { font-size: 12px; }
   .benchtable th, .benchtable td { padding-right: 6px; }

@@ -184,7 +184,23 @@ def _mean(pair: Any) -> float | None:
     return None
 
 
-def screen(record_type: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
+TRAINED_RECORD_TYPES: frozenset[str] = frozenset(
+    {
+        "payroll_register",
+        "safety_inspection",
+        "chemical_inventory",
+        "machine_maintenance",
+        "production_output",
+    }
+)
+
+
+def screen(
+    record_type: str,
+    rows: list[dict[str, Any]],
+    *,
+    period: str | None = None,
+) -> dict[str, Any]:
     """
     Score one document.
 
@@ -198,9 +214,13 @@ def screen(record_type: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     np = state["np"]
     torch = state["torch"]
 
-    features = state["extract"]({"record_type": record_type, "rows": rows})
+    doc: dict[str, Any] = {"record_type": record_type, "rows": rows}
+    if period:
+        doc["period"] = period
+    features = state["extract"](doc)
     # A zero standard deviation would divide by zero on a constant feature.
     normalised = (features - state["mu"]) / np.where(state["sd"] == 0, 1.0, state["sd"])
+    normalised = np.nan_to_num(normalised, nan=0.0, posinf=0.0, neginf=0.0)
 
     with torch.no_grad():
         logits = state["network"](
@@ -210,6 +230,24 @@ def screen(record_type: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     anomalous = float(1.0 - probability[0])
     kind_index = int(probability[1:].argmax() + 1)
+    in_training_set = record_type in TRAINED_RECORD_TYPES
+
+    base_caveat = (
+        "This is the model's opinion, not a finding. It is not on the ledger, "
+        "it is not signed, and nobody is accountable for it. Its purpose is to "
+        "order a queue of documents for a human, and at this threshold about "
+        "one flagged document in three is clean."
+        if anomalous >= state["tau"]
+        else "This document did not cross the threshold. That is not a clean "
+        "bill of health: the detector misses roughly one anomaly in four, and "
+        "it cannot see a cross-document inconsistency at all."
+    )
+    if not in_training_set:
+        base_caveat += (
+            f" Note: '{record_type}' was added after the shipped 18 KB detector "
+            "was trained on the five core corpus schemas; treat this score as "
+            "preliminary triage only."
+        )
 
     # The measured rates travel with every score, not on request. A probability
     # beside a cryptographic proof invites a reader to treat the two as the same
@@ -219,6 +257,8 @@ def screen(record_type: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         **status(),
         "scored": True,
+        "record_type": record_type,
+        "schema_in_training_set": in_training_set,
         "score": round(anomalous, 4),
         "threshold": state["tau"],
         "flagged": anomalous >= state["tau"],
@@ -230,14 +270,5 @@ def screen(record_type: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "verdict": (
             "Worth a look" if anomalous >= state["tau"] else "Nothing stands out"
         ),
-        "caveat": (
-            "This is the model's opinion, not a finding. It is not on the ledger, "
-            "it is not signed, and nobody is accountable for it. Its purpose is to "
-            "order a queue of documents for a human, and at this threshold about "
-            "one flagged document in three is clean."
-            if anomalous >= state["tau"]
-            else "This document did not cross the threshold. That is not a clean "
-            "bill of health: the detector misses roughly one anomaly in four, and "
-            "it cannot see a cross-document inconsistency at all."
-        ),
+        "caveat": base_caveat,
     }

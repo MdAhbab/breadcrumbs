@@ -46,6 +46,8 @@ VALID_TYPES = {
     "chemical_inventory",
     "machine_maintenance",
     "compliance_certificate",
+    "production_output",
+    "esg_utility_log",
 }
 
 
@@ -171,15 +173,32 @@ def _witness_pool(ctx: Context, owner_msp: str) -> list[str]:
     )
 
 
-def witness_requirement(ctx: Context, record_id: str, record_type: str, owner_msp: str) -> dict[str, Any]:
+def witness_requirement(
+    ctx: Context,
+    record_id: str,
+    record_type: str,
+    owner_msp: str,
+    round_id: str | None = None,
+) -> dict[str, Any]:
     """
     Read-only: is this record witnessed, and by whom? Callable before committing,
-    so a factory can find out who to ask rather than guess.
+    so a factory can find out who to ask rather than guess. Pass `round_id` to
+    inspect a specific historical seed round rather than the active round.
     """
-    rnd = _active_round(ctx)
-    if rnd is None:
-        return {"in_force": False, "required": False, "witnesses": [],
-                "reason": "the consortium has not adopted the witness rule on this channel"}
+    if round_id is not None:
+        rnd = ctx.get(SEEDROUND + round_id)
+        if not rnd or rnd.get("status") != "closed":
+            return {
+                "in_force": False,
+                "required": False,
+                "witnesses": [],
+                "reason": f"seed round {round_id} is not closed",
+            }
+    else:
+        rnd = _active_round(ctx)
+        if rnd is None:
+            return {"in_force": False, "required": False, "witnesses": [],
+                    "reason": "the consortium has not adopted the witness rule on this channel"}
     required = is_witnessed(rnd["seed"], record_id, record_type, rnd["sample_percent"])
     pool = _witness_pool(ctx, owner_msp)
     return {
@@ -267,6 +286,7 @@ def commit_record(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     attested = _check_attestations(ctx, record, args)
     record["witnesses"] = attested["witnesses"]
     record["attestations"] = attested["attestations"]
+    record["witnessed_under_round"] = attested["round_id"]
 
     ctx.put(RECORD + record_id, record)
     return {
@@ -274,6 +294,7 @@ def commit_record(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         "merkle_root": args["merkle_root"],
         "status": "committed",
         "witnesses": attested["witnesses"],
+        "witnessed_under_round": attested["round_id"],
     }
 
 
@@ -291,8 +312,9 @@ def _check_attestations(ctx: Context, record: dict[str, Any], args: dict[str, An
     requirement = witness_requirement(
         ctx, record["record_id"], record["record_type"], record["owner_msp"]
     )
+    round_id = requirement.get("round_id") if requirement.get("in_force") else None
     if not requirement["required"]:
-        return {"witnesses": [], "attestations": []}
+        return {"witnesses": [], "attestations": [], "round_id": round_id}
 
     expected = requirement["witnesses"]
     submitted = args.get("attestations") or []
@@ -333,7 +355,7 @@ def _check_attestations(ctx: Context, record: dict[str, Any], args: dict[str, An
 
     missing = [m for m in expected if m not in seen]
     ctx.require(not missing, f"missing counter-signature from {', '.join(missing)}")
-    return {"witnesses": expected, "attestations": accepted}
+    return {"witnesses": expected, "attestations": accepted, "round_id": round_id}
 
 
 def supersede_record(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
@@ -811,6 +833,11 @@ def record_verification(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         f"grant {args['grant_id']} does not belong to {ctx.caller_msp}",
     )
     ctx.require(grant["status"] == "active", f"grant is {grant['status']}")
+    if args.get("record_id") is not None:
+        ctx.require(
+            grant["record_id"] == args["record_id"],
+            f"grant covers {grant['record_id']}, not {args['record_id']}",
+        )
     ctx.require(
         grant["field_name"] == args["field_name"],
         f"grant covers {grant['field_name']}, not {args['field_name']}",
@@ -837,7 +864,11 @@ def record_verification(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 # -- read-only ------------------------------------------------------------
 def witness_requirement_route(ctx: Context, args: dict[str, Any]) -> Any:
     return witness_requirement(
-        ctx, args["record_id"], args["record_type"], args.get("owner_msp", ctx.caller_msp)
+        ctx,
+        args["record_id"],
+        args["record_type"],
+        args.get("owner_msp", ctx.caller_msp),
+        round_id=args.get("round_id"),
     )
 
 

@@ -114,8 +114,10 @@ _PRINCIPAL_FIELD: Mapping[str, str] = {
     "payroll_register": "basic_bdt",
     "chemical_inventory": "consumed_kg",
     "production_output": "electricity_kwh",
+    "esg_utility_log": "grid_electricity_kwh",
     "machine_maintenance": "downtime_minutes",
     "safety_inspection": "",  # no continuous quantity to speak of
+    "compliance_certificate": "",  # no continuous quantity to speak of
 }
 
 # The reference whose repetition means duplication, per record type.
@@ -383,6 +385,7 @@ def _date_pairs(record_type: str, rows: Sequence[Mapping[str, Any]]) -> list[tup
     keys = {
         "safety_inspection": ("inspected_on", "signed_on"),
         "machine_maintenance": ("serviced_on", "next_due_on"),
+        "compliance_certificate": ("issued_on", "expires_on"),
     }.get(record_type)
     if keys is None:
         return []
@@ -492,7 +495,9 @@ def extract_features(document: Mapping[str, Any]) -> np.ndarray:
         stamps = [
             _date(r.get(k))
             for r in rows
-            for k in ("paid_on", "inspected_on", "serviced_on", "output_date")
+            for k in (
+                "paid_on", "inspected_on", "serviced_on", "output_date", "log_date", "issued_on"
+            )
             if k in r
         ]
         stamps = [s for s in stamps if s is not None]

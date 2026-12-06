@@ -87,3 +87,6 @@ Breadcrumbs Project/model/.cache/
 
 # design prompt: local working file, not part of the repo
 Breadcrumbs Project/frontend/claude_design_prompt.md
+
+# scratch workspace for temporary render plates and build logs
+scratch/

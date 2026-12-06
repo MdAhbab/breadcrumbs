@@ -10,44 +10,37 @@ import {
   type AccessRequest, type Grant, type LedgerRecord, type VerificationRow,
 } from '../lib/api';
 import { commas, longDate, period, permissionStatus } from '../lib/format';
+import { recordLabelLocalized, useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
-import './access.css';
 import { useFieldLabel } from '../lib/useFieldLabel';
+import './access.css';
 
 const PAGE = 30;
 
+const PERM_STATUS_BN: Record<string, string> = {
+  active: 'সক্রিয়',
+  pending: 'অপেক্ষমাণ',
+  revoked: 'প্রত্যাহারকৃত',
+  expired: 'মেয়াদোত্তীর্ণ',
+};
+
+const PURPOSE_BN: Record<string, string> = {
+  'ETH-WAGE-VERIFY': 'সঠিক মজুরি প্রদান যাচাই',
+  'MACH-SAFETY-CHECK': 'মেশিনের নিরাপত্তা যাচাই',
+  'REACH-COMPLIANCE': 'কেমিক্যাল ও ZDHC বিধি যাচাই',
+  'CERT-SAFETY-AUDIT': 'নিরাপত্তা ও সনদপত্র অডিট',
+  'PROD-CAPACITY-VERIFY': 'উৎপাদন ও সাব-কন্ট্রাক্টিং যাচাই',
+  'ESG-LEED-VERIFY': 'LEED ও পরিবেশগত তথ্য যাচাই',
+};
+
 /**
- * Who may read a thread — the factory's side of every access decision.
- *
- * The factory is one half of every disclosure this product makes and had no
- * screen for it. Granting and declining lived in an unlabelled panel at the
- * bottom of the shift log; revoking existed only on a record's own page, one
- * grant at a time, and only if you already knew which of six hundred documents
- * it was on. The dashboard counted "grants you have revoked" on a page that
- * could not revoke one.
- *
- * The four sections are the four questions the job actually has: what needs
- * answering, what did I decide, what can each of them see now, and what have
- * they done with it. They are not four views of one list — a request is a
- * question that was asked, a grant is a fact on the ledger, and a receipt is
- * somebody using one, and the differences between them are the whole consent
- * model.
- *
- * Every heading here used to name the product's own state machine — "Waiting on
- * you", "Answered", "Grants you have issued", "Verifications against your
- * records" — over three lines of explanation each, set in lead type. Four
- * paragraphs of theory before the first control, on a page whose entire job is
- * deciding things. The explanations have moved to where the decision is, or
- * gone.
- *
- * Nothing here can undo anything. A revocation is permanent and stays on the
- * chain with its reason; the way back from one is to grant the access again,
- * which writes a new grant with a new identifier and leaves both visible. That
- * is not a limitation being worked around, it is the property being preserved.
+ * Factory access management: answer incoming requests, review prior decisions,
+ * inspect live grants by counterparty, and trace verification receipts.
  */
 export default function Access() {
   const { role } = useSession();
+  const { tr } = useLang();
   const world = useApi(
     () => Promise.all([api.requests(), api.grants(), api.records(), api.verifications()]) as
       Promise<[AccessRequest[], Grant[], LedgerRecord[], VerificationRow[]]>,
@@ -56,7 +49,7 @@ export default function Access() {
 
   return (
     <div className="acc">
-      <Result query={world} pendingLabel="Loading permissions">
+      <Result query={world} pendingLabel={tr('Loading permissions', 'অনুমতির তথ্য লোড হচ্ছে')}>
         {([requests, grants, records, verifications]) => {
           const pending = requests.filter((r) => r.status === 'pending');
           const answered = requests.filter((r) => r.status !== 'pending');
@@ -66,14 +59,21 @@ export default function Access() {
             <>
               <PageHead
                 eyebrow={role?.org ?? ''}
-                title="Sharing & permissions"
-                lede="Answer requests, and see who can see what. Each permission covers one column of one document."
+                title={tr('Sharing & permissions', 'শেয়ার ও অনুমতি')}
+                lede={tr(
+                  'Answer requests and see who can read each column. Every permission covers one column of one document.',
+                  'অনুরোধের উত্তর দিন এবং কে কোন কলাম দেখতে পারে তা দেখুন। প্রতিটি অনুমতি একটি নথির একটি কলামের জন্য।',
+                )}
                 aside={
                   <div className="acc__counts">
-                    <Tally n={pending.length} label="to answer" tone={pending.length ? 'warn' : 'calm'} />
-                    <Tally n={active.length} label="active" tone="calm" />
-                    <Tally n={grants.length - active.length} label="ended" tone="calm" />
-                    <Tally n={verifications.length} label="checks run" tone="calm" />
+                    <Tally
+                      n={pending.length}
+                      label={tr('to answer', 'অপেক্ষমাণ')}
+                      tone={pending.length ? 'warn' : 'calm'}
+                    />
+                    <Tally n={active.length} label={tr('active', 'সক্রিয়')} tone="calm" />
+                    <Tally n={grants.length - active.length} label={tr('ended', 'সমাপ্ত')} tone="calm" />
+                    <Tally n={verifications.length} label={tr('checks run', 'যাচাই সম্পন্ন')} tone="calm" />
                   </div>
                 }
               />
@@ -90,14 +90,9 @@ export default function Access() {
   );
 }
 
-/* -- the shared write path ------------------------------------------------ */
-/*
- * One busy key and one failure for the whole page. Every action here is a
- * ledger write or a decision about one, so two of them must never be in flight
- * at once — and a refusal is a result worth reading, so it is shown with the
- * contract's own sentence rather than swallowed.
- */
+/* -- shared write action hook --------------------------------------------- */
 function useAction(onDone: () => void) {
+  const { tr } = useLang();
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
@@ -109,27 +104,21 @@ function useAction(onDone: () => void) {
       onDone();
       return true;
     } catch (err) {
-      setFailure(err instanceof ApiError ? err : new ApiError(0, 'that did not work'));
+      setFailure(
+        err instanceof ApiError
+          ? err
+          : new ApiError(0, tr('Action failed. Please try again.', 'কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।')),
+      );
       return false;
     } finally {
       setBusy(null);
     }
   };
 
-  return { busy, failure, act };
+  return { busy, failure, clearFailure: () => setFailure(null), act };
 }
 
-/* -- 1. what is waiting --------------------------------------------------- */
-
-/**
- * Requests grouped the way they were sent.
- *
- * A buyer can now ask for four columns of one register in a single action, so
- * four separate rows here would be this screen losing information the buyer
- * took care to express. Requests sent together share a batch; anything older
- * groups by who asked, for what kind of record and for which month, which is
- * the same question arrived at a different way.
- */
+/* -- 1. pending requests -------------------------------------------------- */
 function groupRequests(requests: AccessRequest[]): AccessRequest[][] {
   const groups = new Map<string, AccessRequest[]>();
   requests.forEach((r) => {
@@ -147,18 +136,12 @@ function Awaiting({
   records: LedgerRecord[];
   onDone: () => void;
 }) {
+  const { lang, tr } = useLang();
   const labelOf = useFieldLabel();
-  const { busy, failure, act } = useAction(onDone);
+  const { busy, failure, clearFailure, act } = useAction(onDone);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [declining, setDeclining] = useState<string | null>(null);
-  // Drafts are per row, keyed by the request they belong to.
-  //
-  // This section renders as many cards as there are open requests, and a single
-  // `reason` string behind all of them is a bug you only see with more than one
-  // on screen: start refusing Primark's overtime column, change your mind,
-  // open the refusal on a different buyer's request, and the half-written
-  // sentence about the first one is sitting in the box — attached now to a
-  // refusal that will be shown to somebody else and written down as final.
+  // Independent per-row draft reasons keyed by request ID.
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [partial, setPartial] = useState<Record<string, string>>({});
 
@@ -172,25 +155,26 @@ function Awaiting({
       return next;
     });
 
+  const purposeText = (code: string) =>
+    lang === 'bn' ? (PURPOSE_BN[code] ?? purposeLabel(code)) : purposeLabel(code);
+
   const groups = groupRequests(requests);
 
   return (
     <section className="acc__section">
-      <h2 className="acc__h2">Requests to answer</h2>
-      <p className="acc__lede">Pick the document, then approve or refuse.</p>
+      <h2 className="acc__h2">{tr('Requests to answer', 'অপেক্ষমাণ অনুরোধ')}</h2>
+      <p className="acc__lede">
+        {tr('Pick the document, then approve or refuse.', 'নথি নির্বাচন করুন, তারপর অনুমোদন বা প্রত্যাখ্যান করুন।')}
+      </p>
       {failure && <Failed error={failure} />}
 
       {groups.length === 0 ? (
-        /* An empty inbox is the normal state of this section, and it used to
-           be the end of the road: a grey box saying nothing is waiting, on the
-           one screen in the product where a factory can give access. You do not
-           have to be asked. */
         <Empty
-          title="Nothing to answer"
+          title={tr('Nothing to answer', 'কোনো অনুরোধ অপেক্ষমাণ নেই')}
           detail={
             <>
-              You can also share without a request, from{' '}
-              <Link to="/periods">Month-end closing</Link>.
+              {tr('You can also share without a request, from ', 'অনুরোধ ছাড়াই সরাসরি শেয়ার করতে পারেন: ')}
+              <Link to="/periods">{tr('Month-end closing', 'মাস সমাপনী সিল')}</Link>.
             </>
           }
         />
@@ -202,10 +186,13 @@ function Awaiting({
             const candidates = records.filter(
               (x) => x.record_type === first.record_type && x.period === first.period,
             );
-            const pick = chosen[groupKey] ?? candidates[0]?.record_id ?? '';
+            const pick = chosen[groupKey] || candidates[0]?.record_id || '';
             const ids = group.map((r) => r.id);
             const working = busy === groupKey;
             const refusing = declining && ids.includes(declining) ? declining : null;
+            const refusingField = refusing
+              ? (group.find((r) => r.id === refusing)?.field_name ?? first.field_name)
+              : first.field_name;
 
             return (
               <li key={groupKey} className="areq">
@@ -213,22 +200,26 @@ function Awaiting({
                   <div>
                     <p className="areq__who">{shortMsp(first.requester_msp)}</p>
                     <p className="small areq__what">
-                      wants{' '}
+                      {tr('wants', 'চাইছেন')}{' '}
                       {group.length === 1 ? (
                         <strong>{labelOf(first.record_type, first.field_name)}</strong>
                       ) : (
-                        <strong>{group.length} figures</strong>
+                        <strong>
+                          {tr(`${group.length} figures`, `${group.length}টি তথ্য কলাম`)}
+                        </strong>
                       )}{' '}
-                      from {recordLabel(first.record_type)}, {period(first.period)} ·{' '}
-                      <span>{purposeLabel(first.purpose_code)}</span>
+                      {tr('from', 'নথি:')} {recordLabelLocalized(first.record_type, lang)},{' '}
+                      {period(first.period)} · <span>{purposeText(first.purpose_code)}</span>
                     </p>
                     <p className="small areq__when">
-                      asked {longDate(first.requested_at)} · until{' '}
-                      {longDate(first.expires_at)}
+                      {tr('asked', 'অনুরোধ:')} {longDate(first.requested_at)} ·{' '}
+                      {tr('until', 'মেয়াদ:')} {longDate(first.expires_at)}
                     </p>
                   </div>
                   <Seal tone="pending">
-                    {group.length === 1 ? 'Waiting' : `${group.length} waiting`}
+                    {group.length === 1
+                      ? tr('Waiting', 'অপেক্ষমাণ')
+                      : tr(`${group.length} waiting`, `${group.length}টি অপেক্ষমাণ`)}
                   </Seal>
                 </div>
 
@@ -241,9 +232,12 @@ function Awaiting({
                           type="button"
                           className="areq__colrefuse"
                           disabled={busy !== null}
-                          onClick={() => setDeclining(r.id)}
+                          onClick={() => {
+                            clearFailure();
+                            setDeclining(r.id);
+                          }}
                         >
-                          refuse this one
+                          {tr('refuse this one', 'এটি প্রত্যাখ্যান করুন')}
                         </button>
                       </li>
                     ))}
@@ -252,12 +246,14 @@ function Awaiting({
 
                 {candidates.length === 0 ? (
                   <p className="small areq__none">
-                    You have no {recordLabel(first.record_type).toLowerCase()} for{' '}
-                    {period(first.period)} yet. Upload it first, or refuse.
+                    {tr(
+                      `You have no ${recordLabel(first.record_type).toLowerCase()} for ${period(first.period)} yet. Upload it first, or refuse.`,
+                      `${period(first.period)}-এর জন্য কোনো ${recordLabelLocalized(first.record_type, lang)} এখনও আপলোড করা হয়নি। আগে আপলোড করুন বা প্রত্যাখ্যান করুন।`,
+                    )}
                   </p>
                 ) : (
                   <label className="areq__pick">
-                    <span className="stamp-type">Which document</span>
+                    <span className="stamp-type">{tr('Which document', 'কোন নথি')}</span>
                     <select
                       className="input"
                       value={pick}
@@ -265,18 +261,22 @@ function Awaiting({
                     >
                       {candidates.map((c) => (
                         <option key={c.record_id} value={c.record_id}>
-                          {c.site} · {commas(c.row_count)} rows · published{' '}
-                          {longDate(c.committed_at)}
+                          {c.site} · {commas(c.row_count)} {tr('rows', 'সারি')} ·{' '}
+                          {tr('published', 'প্রকাশিত')} {longDate(c.committed_at)}
                         </option>
                       ))}
                     </select>
                     {pick && (
                       <span className="small areq__pickmeta">
-                        They see only{' '}
                         {group.length === 1
-                          ? labelOf(first.record_type, first.field_name)
-                          : `these ${group.length} figures`}{' '}
-                        from this document.
+                          ? tr(
+                            `They see only ${labelOf(first.record_type, first.field_name)} from this document.`,
+                            `তারা এই নথি থেকে কেবল ${labelOf(first.record_type, first.field_name)} দেখতে পারবে।`,
+                          )
+                          : tr(
+                            `They see only these ${group.length} figures from this document.`,
+                            `তারা এই নথি থেকে কেবল নির্বাচিত ${group.length}টি কলাম দেখতে পারবে।`,
+                          )}
                       </span>
                     )}
                   </label>
@@ -289,17 +289,15 @@ function Awaiting({
                 {refusing ? (
                   <div className="areq__reason">
                     <p className="small areq__note">
-                      Refusing{' '}
-                      <strong>
-                        {labelOf(
-                          first.record_type,
-                          group.find((r) => r.id === refusing)!.field_name,
-                        )}
-                      </strong>.
+                      {tr('Refusing', 'প্রত্যাখ্যান করা হচ্ছে:')}{' '}
+                      <strong>{labelOf(first.record_type, refusingField)}</strong>.
                     </p>
                     <input
                       className="input"
-                      placeholder="Why are you refusing? The buyer is told."
+                      placeholder={tr(
+                        'Why are you refusing? The buyer is told.',
+                        'প্রত্যাখ্যানের কারণ লিখুন (ক্রেতাকে জানানো হবে)।',
+                      )}
                       value={draft(refusing)}
                       onChange={(e) => setDraft(refusing, e.target.value)}
                     />
@@ -307,7 +305,7 @@ function Awaiting({
                       <button
                         type="button"
                         className="btn btn--danger btn--sm"
-                        disabled={busy === refusing}
+                        disabled={busy !== null}
                         onClick={() => {
                           void act(refusing, () =>
                             api.declineRequest(refusing, draft(refusing).trim()))
@@ -318,17 +316,25 @@ function Awaiting({
                             });
                         }}
                       >
-                        {busy === refusing ? 'Refusing…' : 'Refuse this one'}
+                        {busy === refusing
+                          ? tr('Refusing...', 'প্রত্যাখ্যান হচ্ছে...')
+                          : tr('Refuse this one', 'প্রত্যাখ্যান নিশ্চিত করুন')}
                       </button>
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
-                        onClick={() => { setDeclining(null); clearDraft(refusing); }}
+                        onClick={() => {
+                          setDeclining(null);
+                          clearDraft(refusing);
+                          clearFailure();
+                        }}
                       >
-                        Cancel
+                        {tr('Cancel', 'বাতিল')}
                       </button>
                     </div>
-                    <p className="small areq__note">You can change your mind later.</p>
+                    <p className="small areq__note">
+                      {tr('You can reconsider later.', 'পরবর্তীতে চাইলে পুনরায় বিবেচনা করতে পারবেন।')}
+                    </p>
                   </div>
                 ) : (
                   <div className="areq__actions">
@@ -339,10 +345,6 @@ function Awaiting({
                       onClick={() => {
                         void act(groupKey, async () => {
                           if (group.length === 1) return api.answerRequest(first.id, pick);
-                          // Deliberately not all-or-nothing. If the contract
-                          // refuses one column the others are still real
-                          // permissions, and rolling them back would throw away
-                          // access this factory meant to give.
                           const out = await api.answerBatch(ids, pick);
                           setPartial((prev) => ({
                             ...prev,
@@ -356,19 +358,22 @@ function Awaiting({
                     >
                       <KeyRound size={13} />
                       {working
-                        ? 'Approving…'
+                        ? tr('Approving...', 'অনুমোদন হচ্ছে...')
                         : group.length === 1
-                          ? 'Approve'
-                          : `Approve all ${group.length}`}
+                          ? tr('Approve', 'অনুমোদন করুন')
+                          : tr(`Approve all ${group.length}`, `সব ${group.length}টি অনুমোদন করুন`)}
                     </button>
                     {group.length === 1 && (
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
                         disabled={busy !== null}
-                        onClick={() => setDeclining(first.id)}
+                        onClick={() => {
+                          clearFailure();
+                          setDeclining(first.id);
+                        }}
                       >
-                        Refuse
+                        {tr('Refuse', 'প্রত্যাখ্যান')}
                       </button>
                     )}
                   </div>
@@ -382,7 +387,7 @@ function Awaiting({
   );
 }
 
-/* -- 2. what you decided -------------------------------------------------- */
+/* -- 2. decided requests -------------------------------------------------- */
 function Answered({
   requests, records, onDone,
 }: {
@@ -390,27 +395,35 @@ function Answered({
   records: LedgerRecord[];
   onDone: () => void;
 }) {
+  const { lang, tr } = useLang();
   const labelOf = useFieldLabel();
-  const { busy, failure, act } = useAction(onDone);
+  const { busy, failure, clearFailure, act } = useAction(onDone);
   const [reissuing, setReissuing] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [revoking, setRevoking] = useState<string | null>(null);
-  // Per row, for the same reason as the section above: this list is long, every
-  // row can open its own form, and a shared draft belongs to whichever one was
-  // opened last.
+  // Independent per-row withdrawal reason drafts keyed by request ID.
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
   const draft = (id: string) => reasons[id] ?? '';
   const setDraft = (id: string, value: string) =>
     setReasons((current) => ({ ...current, [id]: value }));
 
+  const purposeText = (code: string) =>
+    lang === 'bn' ? (PURPOSE_BN[code] ?? purposeLabel(code)) : purposeLabel(code);
+
   return (
     <section className="acc__section">
-      <h2 className="acc__h2">What you decided</h2>
+      <h2 className="acc__h2">{tr('What you decided', 'আপনার পূর্ববর্তী সিদ্ধান্ত')}</h2>
       {failure && <Failed error={failure} />}
 
       {requests.length === 0 ? (
-        <Empty title="Nothing decided yet" detail="Requests you approve or refuse show here." />
+        <Empty
+          title={tr('Nothing decided yet', 'এখনও কোনো সিদ্ধান্ত হয়নি')}
+          detail={tr(
+            'Requests you approve or refuse appear here.',
+            'অনুমোদিত বা প্রত্যাখ্যাত অনুরোধগুলো এখানে দেখা যাবে।',
+          )}
+        />
       ) : (
         <ul className="acc__list">
           {requests.map((r) => {
@@ -419,15 +432,11 @@ function Answered({
             const candidates = records.filter(
               (x) => x.record_type === r.record_type && x.period === r.period,
             );
-            // Only default to the record the withdrawn grant covered if it is
-            // still one of the options. It is not always: a superseded record
-            // drops out of the list, and a `<select>` whose value matches no
-            // option shows the first one while submitting a different one — so
-            // the factory read "grant against doc-A" and granted against doc-B.
+            // Fall through cleanly when the previous record is no longer in candidates.
             const previous = candidates.some((x) => x.record_id === r.grant_record_id)
-              ? r.grant_record_id ?? ''
-              : '';
-            const pick = chosen[r.id] ?? previous ?? candidates[0]?.record_id ?? '';
+              ? (r.grant_record_id ?? undefined)
+              : undefined;
+            const pick = chosen[r.id] || previous || candidates[0]?.record_id || '';
 
             return (
               <li key={r.id} className="areq areq--answered">
@@ -436,13 +445,13 @@ function Answered({
                     <p className="areq__who">{shortMsp(r.requester_msp)}</p>
                     <p className="small areq__what">
                       <strong>{labelOf(r.record_type, r.field_name)}</strong> ·{' '}
-                      {recordLabel(r.record_type)}, {period(r.period)} ·{' '}
-                      <span>{purposeLabel(r.purpose_code)}</span>
+                      {recordLabelLocalized(r.record_type, lang)}, {period(r.period)} ·{' '}
+                      <span>{purposeText(r.purpose_code)}</span>
                     </p>
                     {r.grant_record_id && (
                       <p className="small areq__when">
                         <Link to={`/factory/records/${encodeURIComponent(r.grant_record_id)}`}>
-                          Open the document
+                          {tr('Open the document', 'নথিটি খুলুন')}
                         </Link>
                         <Tech>
                           {' · '}<span className="mono">{r.grant_record_id}</span>
@@ -451,30 +460,34 @@ function Answered({
                       </p>
                     )}
                     {declined && r.decline_reason && (
-                      <p className="small areq__reasontext">You said: {r.decline_reason}</p>
+                      <p className="small areq__reasontext">
+                        {tr('You said:', 'আপনার কারণ:')} {r.decline_reason}
+                      </p>
                     )}
                     {withdrawn && r.grant_revoked_reason && (
                       <p className="small areq__reasontext">
-                        Withdrawn: {r.grant_revoked_reason}
+                        {tr('Withdrawn:', 'প্রত্যাহারের কারণ:')} {r.grant_revoked_reason}
                       </p>
                     )}
                   </div>
-                  <Seal
-                    tone={declined ? 'inert' : withdrawn ? 'broken' : 'sealed'}
-                  >
-                    {declined ? 'Refused' : withdrawn ? 'Withdrawn' : 'Active'}
+                  <Seal tone={declined ? 'inert' : withdrawn ? 'broken' : 'sealed'}>
+                    {declined
+                      ? tr('Refused', 'প্রত্যাখ্যাত')
+                      : withdrawn
+                        ? tr('Withdrawn', 'প্রত্যাহারকৃত')
+                        : tr('Active', 'সক্রিয়')}
                   </Seal>
                 </div>
 
-                {/* Withdrawing access you granted. It belongs here as much as in
-                    the table below: this is the row that says you said yes, so
-                    it is where somebody looks to stop saying it. */}
                 {!declined && !withdrawn && r.grant_id && (
                   revoking === r.id ? (
                     <div className="areq__reason">
                       <input
                         className="input"
-                        placeholder="Why are you withdrawing it? The buyer is told."
+                        placeholder={tr(
+                          'Why are you withdrawing it? The buyer is told.',
+                          'প্রত্যাহারের কারণ লিখুন (ক্রেতাকে জানানো হবে)।',
+                        )}
                         value={draft(r.id)}
                         onChange={(e) => setDraft(r.id, e.target.value)}
                       />
@@ -482,7 +495,7 @@ function Answered({
                         <button
                           type="button"
                           className="btn btn--danger btn--sm"
-                          disabled={draft(r.id).trim().length < 4 || busy === r.id}
+                          disabled={draft(r.id).trim().length < 4 || busy !== null}
                           onClick={() => {
                             void act(r.id, () => api.revoke(r.grant_id!, draft(r.id).trim()))
                               .then((ok) => {
@@ -492,18 +505,25 @@ function Answered({
                               });
                           }}
                         >
-                          {busy === r.id ? 'Withdrawing…' : 'Withdraw, permanently'}
+                          {busy === r.id
+                            ? tr('Withdrawing...', 'প্রত্যাহার হচ্ছে...')
+                            : tr('Withdraw, permanently', 'স্থায়ীভাবে প্রত্যাহার করুন')}
                         </button>
                         <button
                           type="button"
                           className="btn btn--ghost btn--sm"
-                          onClick={() => setRevoking(null)}
+                          onClick={() => {
+                            setRevoking(null);
+                            clearFailure();
+                          }}
                         >
-                          Cancel
+                          {tr('Cancel', 'বাতিল')}
                         </button>
                       </div>
                       <p className="small areq__note">
-                        You can give a new permission later.
+                        {draft(r.id).trim().length < 4
+                          ? tr('Enter at least 4 characters.', 'কমপক্ষে ৪ অক্ষরের কারণ লিখুন।')
+                          : tr('You can give a new permission later.', 'পরবর্তীতে চাইলে নতুন অনুমতি দেওয়া যাবে।')}
                       </p>
                     </div>
                   ) : (
@@ -511,9 +531,13 @@ function Answered({
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"
-                        onClick={() => setRevoking(r.id)}
+                        disabled={busy !== null}
+                        onClick={() => {
+                          clearFailure();
+                          setRevoking(r.id);
+                        }}
                       >
-                        Withdraw permission
+                        {tr('Withdraw permission', 'অনুমতি প্রত্যাহার করুন')}
                       </button>
                     </div>
                   )
@@ -524,13 +548,20 @@ function Answered({
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
-                      disabled={busy === r.id}
+                      disabled={busy !== null}
                       onClick={() => void act(r.id, () => api.reconsiderRequest(r.id))}
                     >
                       <Undo2 size={13} />
-                      {busy === r.id ? 'Reopening…' : 'Reconsider'}
+                      {busy === r.id
+                        ? tr('Reopening...', 'পুনরায় খোলা হচ্ছে...')
+                        : tr('Reconsider', 'পুনর্বিবেচনা করুন')}
                     </button>
-                    <p className="small areq__note">Moves it back to Requests to answer.</p>
+                    <p className="small areq__note">
+                      {tr(
+                        'Moves it back to Requests to answer.',
+                        'এটি আবার অপেক্ষমাণ অনুরোধের তালিকায় ফেরত পাঠাবে।',
+                      )}
+                    </p>
                   </div>
                 )}
 
@@ -538,7 +569,7 @@ function Answered({
                   reissuing === r.id ? (
                     <div className="areq__reason">
                       <label className="areq__pick">
-                        <span className="stamp-type">Which document</span>
+                        <span className="stamp-type">{tr('Which document', 'কোন নথি')}</span>
                         <select
                           className="input"
                           value={pick}
@@ -546,8 +577,8 @@ function Answered({
                         >
                           {candidates.map((c) => (
                             <option key={c.record_id} value={c.record_id}>
-                              {c.site} · {commas(c.row_count)} rows · published{' '}
-                              {longDate(c.committed_at)}
+                              {c.site} · {commas(c.row_count)} {tr('rows', 'সারি')} ·{' '}
+                              {tr('published', 'প্রকাশিত')} {longDate(c.committed_at)}
                             </option>
                           ))}
                         </select>
@@ -556,25 +587,33 @@ function Answered({
                         <button
                           type="button"
                           className="btn btn--primary btn--sm"
-                          disabled={busy === r.id || !pick}
+                          disabled={busy !== null || !pick}
                           onClick={() => {
                             void act(r.id, () => api.answerRequest(r.id, pick))
                               .then((ok) => ok && setReissuing(null));
                           }}
                         >
                           <KeyRound size={13} />
-                          {busy === r.id ? 'Approving…' : 'Approve again'}
+                          {busy === r.id
+                            ? tr('Approving...', 'অনুমোদন হচ্ছে...')
+                            : tr('Approve again', 'আবার অনুমোদন করুন')}
                         </button>
                         <button
                           type="button"
                           className="btn btn--ghost btn--sm"
-                          onClick={() => setReissuing(null)}
+                          onClick={() => {
+                            setReissuing(null);
+                            clearFailure();
+                          }}
                         >
-                          Cancel
+                          {tr('Cancel', 'বাতিল')}
                         </button>
                       </div>
                       <p className="small areq__note">
-                        This adds a new permission. The old one stays in the history.
+                        {tr(
+                          'Adds a new permission. The old one remains visible in history.',
+                          'একটি নতুন অনুমতি তৈরি হবে। পুরনো রেকর্ড ইতিহাসে স্থায়ী থাকবে।',
+                        )}
                       </p>
                     </div>
                   ) : (
@@ -582,10 +621,13 @@ function Answered({
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
-                        disabled={candidates.length === 0}
-                        onClick={() => setReissuing(r.id)}
+                        disabled={candidates.length === 0 || busy !== null}
+                        onClick={() => {
+                          clearFailure();
+                          setReissuing(r.id);
+                        }}
                       >
-                        <KeyRound size={13} /> Give permission again
+                        <KeyRound size={13} /> {tr('Give permission again', 'পুনরায় অনুমতি দিন')}
                       </button>
                     </div>
                   )
@@ -599,7 +641,7 @@ function Answered({
   );
 }
 
-/* -- 3. what is live ------------------------------------------------------ */
+/* -- 3. issued permissions ------------------------------------------------ */
 function Issued({
   grants, records, onDone,
 }: {
@@ -607,29 +649,42 @@ function Issued({
   records: LedgerRecord[];
   onDone: () => void;
 }) {
-  const { busy, failure, act } = useAction(onDone);
+  const { lang, tr } = useLang();
+  const { busy, failure, clearFailure, act } = useAction(onDone);
   const [status, setStatus] = useState('active');
   const [who, setWho] = useState('');
   const [query, setQuery] = useState('');
   const labelOf = useFieldLabel();
   const [shown, setShown] = useState(PAGE);
   const [revoking, setRevoking] = useState<string | null>(null);
-  // Keyed by grant, so a reason typed into one row of a three-hundred row table
-  // stays in that row.
+  // Independent per-grant draft reasons keyed by grant ID.
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
   const draft = (id: string) => reasons[id] ?? '';
   const setDraft = (id: string, value: string) =>
     setReasons((current) => ({ ...current, [id]: value }));
 
+  const purposeText = (code: string) =>
+    lang === 'bn' ? (PURPOSE_BN[code] ?? purposeLabel(code)) : purposeLabel(code);
+  const statusText = (s: string) =>
+    lang === 'bn' ? (PERM_STATUS_BN[s] ?? permissionStatus(s)) : permissionStatus(s);
+
   const byId = new Map(records.map((r) => [r.record_id, r]));
   const buyers = [...new Set(grants.map((g) => g.requester_msp))].sort();
-  // The words on the row, so a search for "net pay" or "March" finds it.
   const haystack = (g: Grant) => {
     const r = byId.get(g.record_id);
     return [
-      g.record_id, g.grant_id, g.field_name, labelOf(r?.record_type ?? '', g.field_name),
-      r ? recordLabel(r.record_type) : '', r ? period(r.period) : '', r?.site ?? '',
+      g.record_id,
+      g.grant_id,
+      g.field_name,
+      shortMsp(g.requester_msp),
+      purposeLabel(g.purpose_code),
+      purposeText(g.purpose_code),
+      labelOf(r?.record_type ?? '', g.field_name),
+      r ? recordLabel(r.record_type) : '',
+      r ? recordLabelLocalized(r.record_type, lang) : '',
+      r ? period(r.period) : '',
+      r?.site ?? '',
     ].join(' ').toLowerCase();
   };
 
@@ -638,27 +693,21 @@ function Issued({
       (g) =>
         (!status || g.status === status)
         && (!who || g.requester_msp === who)
-        && (!query || haystack(g).includes(query.toLowerCase())),
+        && (!query.trim() || haystack(g).includes(query.trim().toLowerCase())),
     )
-    // Newest first. The ledger returns key order, which puts the grant you
-    // wrote a minute ago last — the one place a factory is certain to look for
-    // it is the top.
     .sort((a, b) => b.granted_at.localeCompare(a.granted_at));
 
   return (
     <section className="acc__section">
-      <h2 className="acc__h2">Who can see what</h2>
-      <p className="acc__lede">Press a buyer to see only theirs.</p>
+      <h2 className="acc__h2">{tr('Who can see what', 'কে কী দেখতে পারে')}</h2>
+      <p className="acc__lede">
+        {tr(
+          'Select an organisation tile to filter its permissions.',
+          'যেকোনো প্রতিষ্ঠানের কার্ডে ক্লিক করে কেবল তাদের অনুমতিগুলো দেখুন।',
+        )}
+      </p>
       {failure && <Failed error={failure} />}
 
-      {/* Who can see what, per organisation, before the three hundred rows
-          that spell it out.
-          The table could answer "is this grant live" and could not answer the
-          question a factory actually arrives with — what can Primark see of
-          mine, in total. Reaching that meant setting a filter to a buyer, then
-          setting it again to count what had been withdrawn, and counting rows
-          by eye either way. Each tile is also the filter, so the summary and
-          the detail are the same control rather than two. */}
       <ul className="acc__holders">
         <li>
           <button
@@ -667,9 +716,13 @@ function Issued({
             aria-pressed={who === ''}
             onClick={() => { setWho(''); setShown(PAGE); }}
           >
-            <span className="aholder__who">Everyone</span>
-            <span className="aholder__n">{commas(grants.filter((g) => g.status === 'active').length)}</span>
-            <span className="small aholder__meta">active permissions</span>
+            <span className="aholder__who">{tr('Everyone', 'সবাই')}</span>
+            <span className="aholder__n">
+              {commas(grants.filter((g) => g.status === 'active').length)}
+            </span>
+            <span className="small aholder__meta">
+              {tr('active permissions', 'সক্রিয় অনুমতি')}
+            </span>
           </button>
         </li>
         {buyers.map((msp) => {
@@ -688,8 +741,11 @@ function Issued({
                 <span className="aholder__who">{shortMsp(msp)}</span>
                 <span className="aholder__n">{commas(liveOnes.length)}</span>
                 <span className="small aholder__meta">
-                  across {commas(docs)} document{docs === 1 ? '' : 's'}
-                  {ended > 0 && ` · ${commas(ended)} ended`}
+                  {tr(
+                    `across ${commas(docs)} document${docs === 1 ? '' : 's'}`,
+                    `${commas(docs)}টি নথিতে`,
+                  )}
+                  {ended > 0 && ` · ${commas(ended)} ${tr('ended', 'সমাপ্ত')}`}
                 </span>
               </button>
             </li>
@@ -699,41 +755,48 @@ function Issued({
 
       <div className="acc__filters">
         <label className="acc__pick">
-          <span className="stamp-type">Status</span>
+          <span className="stamp-type">{tr('Status', 'অবস্থা')}</span>
           <select
             className="input"
             value={status}
             onChange={(e) => { setStatus(e.target.value); setShown(PAGE); }}
           >
-            <option value="active">Active</option>
-            <option value="revoked">Withdrawn</option>
-            <option value="">All</option>
+            <option value="active">{tr('Active', 'সক্রিয়')}</option>
+            <option value="revoked">{tr('Withdrawn', 'প্রত্যাহারকৃত')}</option>
+            <option value="expired">{tr('Ended', 'মেয়াদোত্তীর্ণ')}</option>
+            <option value="">{tr('All', 'সব')}</option>
           </select>
         </label>
         <label className="acc__search">
-          <span className="stamp-type">Search</span>
+          <span className="stamp-type">{tr('Search', 'খুঁজুন')}</span>
           <input
             className="input"
             type="search"
             value={query}
-            placeholder="Document, figure or month"
+            placeholder={tr('Document, figure, buyer or month', 'নথি, কলাম, ক্রেতা বা মাস')}
             onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }}
           />
         </label>
       </div>
 
       <p className="small acc__count">
-        {commas(filtered.length)} of {commas(grants.length)} permissions
+        {tr(
+          `${commas(filtered.length)} of ${commas(grants.length)} permissions`,
+          `${commas(grants.length)}টির মধ্যে ${commas(filtered.length)}টি অনুমতি`,
+        )}
         {who ? ` · ${shortMsp(who)}` : ''}.
       </p>
 
       {filtered.length === 0 ? (
         <Empty
-          title="Nothing matches"
+          title={tr('Nothing matches', 'কিছু মেলেনি')}
           detail={
             who
-              ? `${shortMsp(who)} has nothing that fits. Try "All" under Status.`
-              : 'Try fewer filters.'
+              ? tr(
+                `${shortMsp(who)} has nothing matching this filter. Try "All" under Status.`,
+                `${shortMsp(who)}-এর জন্য কিছু মেলেনি। অবস্থার ঘরে "সব" বেছে নিন।`,
+              )
+              : tr('Try fewer filters.', 'ফিল্টার কমিয়ে আবার চেষ্টা করুন।')
           }
         />
       ) : (
@@ -742,13 +805,13 @@ function Issued({
             <table className="acctable">
               <thead>
                 <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Who</th>
-                  <th scope="col">Figure</th>
-                  <th scope="col">Purpose</th>
-                  <th scope="col">Until</th>
-                  <th scope="col">Status</th>
-                  <th scope="col"><span className="visually-hidden">Action</span></th>
+                  <th scope="col">{tr('Document', 'নথি')}</th>
+                  <th scope="col">{tr('Who', 'প্রতিষ্ঠান')}</th>
+                  <th scope="col">{tr('Figure', 'কলাম')}</th>
+                  <th scope="col">{tr('Purpose', 'উদ্দেশ্য')}</th>
+                  <th scope="col">{tr('Until', 'মেয়াদ')}</th>
+                  <th scope="col">{tr('Status', 'অবস্থা')}</th>
+                  <th scope="col"><span className="visually-hidden">{tr('Action', 'কার্যক্রম')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -759,7 +822,7 @@ function Issued({
                     <tr key={g.grant_id} className={g.status === 'active' ? '' : 'is-ended'}>
                       <th scope="row">
                         <Link to={`/factory/records/${encodeURIComponent(g.record_id)}`}>
-                          {record ? recordLabel(record.record_type) : g.record_id}
+                          {record ? recordLabelLocalized(record.record_type, lang) : g.record_id}
                         </Link>
                         {record && (
                           <span className="small dim acctable__sub">
@@ -770,11 +833,11 @@ function Issued({
                       </th>
                       <td>{shortMsp(g.requester_msp)}</td>
                       <td>{labelOf(record?.record_type ?? '', g.field_name)}</td>
-                      <td className="small">{purposeLabel(g.purpose_code)}</td>
+                      <td className="small">{purposeText(g.purpose_code)}</td>
                       <td className="dim">{longDate(g.expires_at)}</td>
                       <td>
-                        <Seal tone={g.status === 'active' ? 'sealed' : 'broken'}>
-                          {permissionStatus(g.status)}
+                        <Seal tone={g.status === 'active' ? 'sealed' : g.status === 'revoked' ? 'broken' : 'inert'}>
+                          {statusText(g.status)}
                         </Seal>
                         {g.revoked_reason && (
                           <span className="small dim acctable__sub">{g.revoked_reason}</span>
@@ -785,15 +848,20 @@ function Issued({
                           <div className="acctable__revoke">
                             <input
                               className="input"
-                              placeholder="Why? The buyer is told."
+                              placeholder={tr('Why? The buyer is told.', 'কারণ লিখুন (ক্রেতা দেখতে পাবে)।')}
                               value={draft(g.grant_id)}
                               onChange={(e) => setDraft(g.grant_id, e.target.value)}
                             />
+                            {draft(g.grant_id).trim().length < 4 && (
+                              <span className="small dim">
+                                {tr('Min 4 characters.', 'কমপক্ষে ৪ অক্ষর।')}
+                              </span>
+                            )}
                             <button
                               type="button"
                               className="btn btn--danger btn--sm"
                               disabled={
-                                draft(g.grant_id).trim().length < 4 || busy === g.grant_id
+                                draft(g.grant_id).trim().length < 4 || busy !== null
                               }
                               onClick={() => {
                                 void act(g.grant_id, () =>
@@ -805,23 +873,32 @@ function Issued({
                                   });
                               }}
                             >
-                              {busy === g.grant_id ? 'Withdrawing…' : 'Withdraw, permanently'}
+                              {busy === g.grant_id
+                                ? tr('Withdrawing...', 'প্রত্যাহার হচ্ছে...')
+                                : tr('Withdraw, permanently', 'স্থায়ীভাবে প্রত্যাহার করুন')}
                             </button>
                             <button
                               type="button"
                               className="btn btn--ghost btn--sm"
-                              onClick={() => setRevoking(null)}
+                              onClick={() => {
+                                setRevoking(null);
+                                clearFailure();
+                              }}
                             >
-                              Cancel
+                              {tr('Cancel', 'বাতিল')}
                             </button>
                           </div>
                         ) : (
                           <button
                             type="button"
                             className="btn btn--ghost btn--sm"
-                            onClick={() => setRevoking(g.grant_id)}
+                            disabled={busy !== null}
+                            onClick={() => {
+                              clearFailure();
+                              setRevoking(g.grant_id);
+                            }}
                           >
-                            Withdraw
+                            {tr('Withdraw', 'প্রত্যাহার')}
                           </button>
                         )}
                       </td>
@@ -837,7 +914,10 @@ function Issued({
               className="btn btn--ghost acc__more"
               onClick={() => setShown((n) => n + PAGE)}
             >
-              Show {Math.min(PAGE, filtered.length - shown)} more
+              {tr(
+                `Show ${Math.min(PAGE, filtered.length - shown)} more`,
+                `আরও ${Math.min(PAGE, filtered.length - shown)}টি দেখুন`,
+              )}
             </button>
           )}
         </>
@@ -855,32 +935,26 @@ function Tally({ n, label, tone }: { n: number; label: string; tone: 'warn' | 'c
   );
 }
 
-/**
- * What was actually done with the access you gave.
- *
- * A grant is permission; a receipt is use. The two were never shown together —
- * receipts existed one record at a time on a record's own page, so a factory
- * could see that Primark held three hundred grants and had no way to learn
- * whether a single one had ever been exercised. The consortium's operations
- * page counted them and named none.
- *
- * The disclosed value is not here, and is not anywhere: it went to one
- * counterparty under a grant covering one field. What a receipt proves is that
- * a verification happened and which root it was checked against.
- */
+/* -- 4. verification receipt history -------------------------------------- */
 function Verifications({ rows }: { rows: VerificationRow[] }) {
+  const { lang, tr } = useLang();
   const labelOf = useFieldLabel();
   const [shown, setShown] = useState(PAGE);
 
   return (
     <section className="acc__section">
-      <h2 className="acc__h2">What they have checked</h2>
-      <p className="acc__lede">Every check run on your documents.</p>
+      <h2 className="acc__h2">{tr('What they have checked', 'যাচাইকৃত রসিদসমূহ')}</h2>
+      <p className="acc__lede">
+        {tr('Every Merkle proof check run on your documents.', 'আপনার নথির ওপর সম্পন্ন প্রতিটি মার্কেল যাচাই।')}
+      </p>
 
       {rows.length === 0 ? (
         <Empty
-          title="Nothing checked yet"
-          detail="Checks show here when a buyer or auditor checks a figure."
+          title={tr('Nothing checked yet', 'এখনও কোনো যাচাই হয়নি')}
+          detail={tr(
+            'Checks appear here whenever a buyer or auditor verifies a figure.',
+            'ক্রেতা বা অডিটর কোনো কলাম যাচাই করলে তার রসিদ এখানে দেখা যাবে।',
+          )}
         />
       ) : (
         <>
@@ -888,12 +962,12 @@ function Verifications({ rows }: { rows: VerificationRow[] }) {
             <table className="acctable">
               <thead>
                 <tr>
-                  <th scope="col">Document</th>
-                  <th scope="col">Checked by</th>
-                  <th scope="col">Figure</th>
-                  <th scope="col">Result</th>
-                  <th scope="col">When</th>
-                  <th scope="col">Receipt</th>
+                  <th scope="col">{tr('Document', 'নথি')}</th>
+                  <th scope="col">{tr('Checked by', 'যাচাইকারী')}</th>
+                  <th scope="col">{tr('Figure', 'কলাম')}</th>
+                  <th scope="col">{tr('Result', 'ফলাফল')}</th>
+                  <th scope="col">{tr('When', 'তারিখ')}</th>
+                  <th scope="col">{tr('Receipt', 'রসিদ')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -901,7 +975,7 @@ function Verifications({ rows }: { rows: VerificationRow[] }) {
                   <tr key={r.receipt_id}>
                     <th scope="row">
                       <Link to={`/factory/records/${encodeURIComponent(r.record_id)}`}>
-                        {recordLabel(r.record_type)}
+                        {recordLabelLocalized(r.record_type, lang)}
                       </Link>
                       <span className="small dim acctable__sub">
                         {period(r.period)} · {r.site}
@@ -912,11 +986,13 @@ function Verifications({ rows }: { rows: VerificationRow[] }) {
                     <td>{labelOf(r.record_type, r.field_name)}</td>
                     <td>
                       <Seal tone={r.result === 'match' ? 'sealed' : 'broken'}>
-                        {r.result === 'match' ? 'Matched' : 'No match'}
+                        {r.result === 'match'
+                          ? tr('Matched', 'মিলেছে')
+                          : tr('No match', 'মেলেনি')}
                       </Seal>
                       {!r.root_matches && (
                         <span className="small acctable__drift acctable__sub">
-                          The document has changed since
+                          {tr('The document has changed since', 'এরপর নথিটি পরিবর্তিত হয়েছে')}
                         </span>
                       )}
                     </td>
@@ -940,7 +1016,10 @@ function Verifications({ rows }: { rows: VerificationRow[] }) {
               className="btn btn--ghost acc__more"
               onClick={() => setShown((n) => n + PAGE)}
             >
-              Show {Math.min(PAGE, rows.length - shown)} more
+              {tr(
+                `Show ${Math.min(PAGE, rows.length - shown)} more`,
+                `আরও ${Math.min(PAGE, rows.length - shown)}টি দেখুন`,
+              )}
             </button>
           )}
         </>

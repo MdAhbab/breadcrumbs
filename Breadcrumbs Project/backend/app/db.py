@@ -20,9 +20,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Column, Integer, String, Text, create_engine
+from sqlalchemy import JSON, Boolean, Column, Integer, String, Text, TypeDecorator, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from . import security
 from .config import settings
 
 engine = create_engine(
@@ -33,6 +34,25 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, future=True)
 
 class Base(DeclarativeBase):
     pass
+
+
+class EncryptedJSON(TypeDecorator):
+    """
+    Transparent AES-Fernet envelope encryption over a SQLAlchemy JSON column.
+
+    When `BREADCRUMBS_FIELD_ENCRYPTION_KEY` is configured, values are stored on
+    disk strictly as authenticated Fernet envelopes (`{"__enc__": "fernet-v1", "ct": ...}`)
+    and decrypted on load. When unset, behaves identically to plain `JSON`.
+    """
+
+    impl = JSON
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Any) -> Any:
+        return security.encrypt_json_field(value)
+
+    def process_result_value(self, value: Any, dialect: Any) -> Any:
+        return security.decrypt_json_field(value)
 
 
 class StoredDocument(Base):
@@ -53,8 +73,8 @@ class StoredDocument(Base):
     site = Column(String, nullable=False)
     schema_version = Column(String, nullable=False)
     merkle_root = Column(String, nullable=False)
-    rows = Column(JSON, nullable=False)
-    salts = Column(JSON, nullable=False)
+    rows = Column(EncryptedJSON, nullable=False)
+    salts = Column(EncryptedJSON, nullable=False)
     committed_at = Column(String, nullable=False)
 
 
@@ -197,6 +217,31 @@ class Notification(Base):
     body = Column(String, nullable=False)
     created_at = Column(String, nullable=False)
     read = Column(Boolean, nullable=False, default=False)
+
+
+class AuditEvent(Base):
+    """
+    Append-only, hash-chained operational security audit log.
+
+    Each row commits to the prior row's SHA-256 digest (`prev_hash`), so any
+    tampering, deletion, or reordering of off-chain security telemetry breaks
+    `audit.verify_audit_chain()`.
+    """
+
+    __tablename__ = "audit_events"
+
+    id = Column(String, primary_key=True)
+    seq = Column(Integer, nullable=False, unique=True, index=True)
+    actor_role = Column(String, nullable=False, index=True)
+    actor_msp = Column(String, nullable=False, index=True)
+    action = Column(String, nullable=False, index=True)
+    resource_kind = Column(String, nullable=False)
+    resource_id = Column(String, nullable=False, default="")
+    outcome = Column(String, nullable=False, default="allowed")
+    detail = Column(Text, nullable=False, default="")
+    prev_hash = Column(String, nullable=False)
+    entry_hash = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)
 
 
 def init_db() -> None:

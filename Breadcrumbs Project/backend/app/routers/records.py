@@ -46,6 +46,7 @@ class CommitRequest(BaseModel):
     site: str = "Gazipur"
     schema_version: str = "v2.1.0"
     rows: list[dict[str, Any]] = Field(min_length=1)
+    attestations: list[dict[str, Any]] | None = None
 
 
 class GrantRequest(BaseModel):
@@ -164,8 +165,20 @@ def record_fields(user: CurrentUser, db: Session = Depends(get_session)) -> dict
     """
     require_capability(user, "read_records")
     from ..redaction import classify, columns_of, label_for
+    from .enterprise import TEMPLATES_BY_TYPE
 
     by_type: dict[str, dict[str, dict]] = {}
+    for record_type, template in TEMPLATES_BY_TYPE.items():
+        fields = by_type.setdefault(record_type, {})
+        for col in template.get("columns", []):
+            name = col["name"]
+            kind = classify(name)
+            fields[name] = {
+                "name": name,
+                "label": label_for(name),
+                "kind": kind,
+                "requestable": kind != "identity",
+            }
     for doc in db.query(StoredDocument).all():
         fields = by_type.setdefault(doc.record_type, {})
         for name in columns_of(doc.rows):
@@ -505,16 +518,24 @@ def commit_record(
     """Hash the rows, commit the root, keep the body off-chain."""
     require_capability(user, "write_records")
     tree = MerkleTree(body.rows)
+    ts = now()
+    args: dict[str, Any] = {
+        "record_id": body.record_id,
+        "merkle_root": tree.root,
+        "record_type": body.record_type,
+        "period": body.period,
+        "site": body.site,
+        "row_count": len(body.rows),
+        "schema_version": body.schema_version,
+        "timestamp": ts,
+    }
+    if body.attestations:
+        args["attestations"] = body.attestations
     try:
         result = ledger.invoke(
             DOCUMENT_CHANNEL, "doccustody", "commit_record",
-            {
-                "record_id": body.record_id, "merkle_root": tree.root,
-                "record_type": body.record_type, "period": body.period,
-                "site": body.site, "row_count": len(body.rows),
-                "schema_version": body.schema_version, "timestamp": now(),
-            },
-            role=user.role, timestamp=now(),
+            args,
+            role=user.role, timestamp=ts,
         )
     except ledger.LedgerError as exc:
         raise _fail(exc) from exc
@@ -523,7 +544,7 @@ def commit_record(
         StoredDocument(
             record_id=body.record_id, owner_msp=user.msp_id, record_type=body.record_type,
             period=body.period, site=body.site, schema_version=body.schema_version,
-            merkle_root=tree.root, rows=body.rows, salts=tree.salts, committed_at=now(),
+            merkle_root=tree.root, rows=body.rows, salts=tree.salts, committed_at=ts,
         )
     )
     db.commit()
@@ -581,7 +602,7 @@ def screen_record(
 
     return {
         "record_id": record_id,
-        **detector.screen(stored.record_type, stored.rows),
+        **detector.screen(stored.record_type, stored.rows, period=stored.period),
     }
 
 
@@ -745,16 +766,22 @@ def verify_one_row(
     disclosure = tree.prove(body.row_index, body.record_id, body.field_name)
     ok, computed, trace = verify_disclosure(disclosure, stored.merkle_root)
 
-    # The contract decides whether this verification was in scope.
+    # The contract decides whether this verification was in scope, including
+    # verifying that the grant actually covers `body.record_id` and `body.field_name`.
+    ts = now()
     try:
         receipt = ledger.invoke(
             DOCUMENT_CHANNEL, "doccustody", "record_verification",
             {
-                "receipt_id": body.receipt_id, "grant_id": body.grant_id,
-                "field_name": body.field_name, "result": "match" if ok else "no_match",
-                "computed_root": computed, "timestamp": now(),
+                "receipt_id": body.receipt_id,
+                "grant_id": body.grant_id,
+                "record_id": body.record_id,
+                "field_name": body.field_name,
+                "result": "match" if ok else "no_match",
+                "computed_root": computed,
+                "timestamp": ts,
             },
-            role=user.role, timestamp=now(),
+            role=user.role, timestamp=ts,
         )
     except ledger.LedgerError as exc:
         raise _fail(exc) from exc

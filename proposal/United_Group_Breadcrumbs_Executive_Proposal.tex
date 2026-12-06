@@ -1,0 +1,760 @@
+\documentclass[10pt,a4paper]{article}
+
+% ============================================================================
+%  Executive Proposal: Breadcrumbs Enterprise Compliance Platform for United Group
+% ============================================================================
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scale=0.85]{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{microtype}
+\usepackage[a4paper,left=1.65cm,right=1.65cm,top=1.78cm,bottom=1.65cm,headheight=22pt,headsep=0.30cm,footskip=0.58cm]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hypcap=false]{caption}
+\usepackage{needspace}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
+
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta,calc,fit,backgrounds}
+\pgfplotsset{compat=1.18}
+
+% ==== Executive Color Palette (synced with proposal/figures/*.tex) ==========
+\definecolor{ugnavy}{HTML}{0F2942}
+\definecolor{ugteal}{HTML}{0D9488}
+\definecolor{ugamber}{HTML}{D97706}
+\definecolor{ugslate}{HTML}{475569}
+\definecolor{ugtext}{HTML}{1E293B}
+\definecolor{uglight}{HTML}{F8FAFC}
+\definecolor{ugtealbg}{HTML}{F0FDFA}
+\definecolor{ugamberbg}{HTML}{FFFBEB}
+\definecolor{ugborder}{HTML}{CBD5E1}
+\definecolor{ugred}{HTML}{B91C1C}
+
+% ==== Global Typography and Spacing =========================================
+\color{ugtext}
+\linespread{1.06}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.1pt}
+\raggedbottom
+
+% ==== Inline Code Helper (Breakable, Clean Size) ============================
+\newcommand{\code}[1]{{\fontsize{8.2}{9.5}\selectfont\ttfamily #1}}
+
+% ==== Section Formatting (Flat, Crisp, Executive) ===========================
+\titleformat{\section}
+  {\needspace{4\baselineskip}\normalfont\fontsize{12.6}{14.8}\selectfont\bfseries\color{ugnavy}}
+  {\colorbox{ugnavy}{\makebox[1.4em][c]{\color{white}\fontsize{9}{10.5}\selectfont\bfseries\thesection}}\hspace{0.5em}}
+  {0pt}
+  {}
+  [\vspace{2pt}{\color{ugteal}\titlerule[1.1pt]}]
+\titlespacing*{\section}{0pt}{2pt}{4.2pt}
+
+\titleformat{\subsection}
+  {\needspace{3\baselineskip}\normalfont\fontsize{10}{12}\selectfont\bfseries\color{ugnavy}}
+  {\color{ugteal}\thesubsection\hspace{0.42em}}
+  {0pt}
+  {}
+\titlespacing*{\subsection}{0pt}{5.0pt}{2.2pt}
+
+% ==== Captions (Short, 1 to 2 Lines) ========================================
+\captionsetup{
+  font={footnotesize,color=ugslate},
+  labelfont={bf,color=ugnavy},
+  skip=3.2pt,
+  justification=raggedright,
+  singlelinecheck=false
+}
+
+% ==== List Formatting =======================================================
+\setlist[itemize]{leftmargin=1.2em,itemsep=1.4pt,topsep=1.8pt,parsep=0pt,label={\color{ugteal}\textbullet}}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=1.4pt,topsep=1.8pt,parsep=0pt,label={\color{ugnavy}\bfseries\arabic*.}}
+
+% ==== Table Helpers =========================================================
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{4.5pt}
+
+% ==== Running Headers and Footers ===========================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{7.6}{9}\selectfont\bfseries\color{ugnavy}BREADCRUMBS ENTERPRISE PLATFORM \hspace{0.35em}{\color{ugborder}|}\hspace{0.35em} \normalfont\color{ugslate}EXECUTIVE PROPOSAL FOR UNITED GROUP}
+\fancyhead[R]{\fontsize{7.6}{9}\selectfont\color{ugteal}\bfseries\nouppercase{\leftmark}}
+\fancyfoot[L]{\fontsize{7.4}{9}\selectfont\color{ugslate}Prepared for United Group Executive Leadership \hspace{0.35em}{\color{ugborder}|}\hspace{0.35em} Garment \& Textile Supply Chain Integrity}
+\fancyfoot[R]{\fontsize{7.4}{9}\selectfont\bfseries\color{ugnavy}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ugborder}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{ugborder}\leaders\hrule height \footrulewidth\hfill}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[L]{\fontsize{7.4}{9}\selectfont\color{ugslate}Executive Proposal for United Group \hspace{0.35em}{\color{ugborder}|}\hspace{0.35em} Breadcrumbs Enterprise Compliance \& Record Verification Platform}
+  \fancyfoot[R]{\fontsize{7.4}{9}\selectfont\bfseries\color{ugnavy}Page \thepage\ of \pageref{LastPage}}
+  \renewcommand{\footrulewidth}{0.4pt}
+  \renewcommand{\footrule}{\hbox to\headwidth{\color{ugborder}\leaders\hrule height \footrulewidth\hfill}}
+}
+
+% ==== Flat 2D Executive Callout Boxes (Zero Drop Shadows) ===================
+\newtcolorbox{execbox}[2][ugteal]{
+  enhanced,
+  sharp corners,
+  boxrule=0.5pt,
+  leftrule=3pt,
+  colframe=ugborder,
+  borderline west={3pt}{0pt}{#1},
+  colback=uglight,
+  top=4.5pt, bottom=4.5pt, left=8.5pt, right=8.5pt,
+  before skip=3.5pt, after skip=2.8pt,
+  title={\fontsize{8.8}{10.5}\selectfont\bfseries\color{#1}#2},
+  coltitle=#1,
+  attach title to upper={\par\vspace{1.6pt}}
+}
+
+\newtcolorbox{partbanner}[2]{
+  enhanced,
+  sharp corners,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  colframe=ugteal,
+  colback=ugnavy,
+  top=4.5pt, bottom=4.5pt, left=9pt, right=9pt,
+  before skip=0pt, after skip=5.0pt,
+  fontupper=\color{white}
+  {\fontsize{7.2}{8.5}\selectfont\bfseries\color{ugteal!55!white}#1\par\vspace{1pt}}%
+  {\fontsize{10.6}{12.2}\selectfont\bfseries#2}
+}
+
+% ==== Flat KPI Card Macro ===================================================
+\newcommand{\kpicard}[4]{%
+  \begin{tcolorbox}[
+    enhanced, sharp corners,
+    boxrule=0.5pt, toprule=2.5pt,
+    colframe=ugborder,
+    borderline north={2.5pt}{0pt}{#1},
+    colback=white,
+    top=4.5pt, bottom=4.5pt, left=6pt, right=6pt,
+    height=2.05cm, valign=center,
+    before skip=0pt, after skip=0pt
+  ]
+  {\fontsize{7.0}{8.2}\selectfont\bfseries\color{ugslate}#2}\par\vspace{2pt}
+  {\fontsize{13.6}{14.8}\selectfont\bfseries\color{#1}#3}\par\vspace{1.8pt}
+  {\raggedright\fontsize{7.2}{8.6}\selectfont\color{ugtext}#4\par}
+  \end{tcolorbox}%
+}
+
+% ==== Compact SDG Badge Macro ===============================================
+\newcommand{\pill}[2]{%
+  \tikz[baseline=(n.base)]\node[rounded corners=2pt,fill=#1,text=white,
+    font=\fontsize{7.0}{8}\selectfont\bfseries,inner xsep=4pt,inner ysep=1.8pt] (n) {#2};%
+}
+
+% ============================================================================
+\begin{document}
+\thispagestyle{firstpage}
+
+% ============================================================================
+%  PAGE 1: EXECUTIVE BRIEFING & STRATEGIC SUMMARY
+% ============================================================================
+
+\begin{tcolorbox}[
+  enhanced, sharp corners, boxrule=0pt,
+  colback=ugnavy,
+  top=9pt, bottom=9pt, left=12pt, right=12pt,
+  before skip=0pt, after skip=0pt
+]
+  \begin{tabularx}{\linewidth}{@{}Y R{4.7cm}@{}}
+    {\fontsize{7.6}{9}\selectfont\bfseries\color{ugteal!65!white}EXECUTIVE BUSINESS \& TECHNICAL PROPOSAL \hspace{0.35em}|\hspace{0.35em} UNITED GROUP MANUFACTURING} &
+    {\fontsize{7.6}{9}\selectfont\bfseries\color{white}ENTERPRISE BRIEFING} \\[2.5pt]
+    {\fontsize{17.5}{20}\selectfont\bfseries\color{white}Breadcrumbs Platform} &
+    {\fontsize{7.6}{9}\selectfont\color{ugborder}BOARDROOM EDITION} \\[2pt]
+    {\fontsize{9.6}{11.5}\selectfont\color{white!90!ugborder}Provable Factory Compliance, Completeness, and Digital Product Passport Readiness} &
+    {\fontsize{7.6}{9}\selectfont\color{ugteal!65!white}Scope: 4 United Group Units}
+  \end{tabularx}
+\end{tcolorbox}
+\vspace{-1pt}
+{\color{ugteal}\rule{\textwidth}{2.2pt}}
+\vspace{5pt}
+
+\begin{tcolorbox}[
+  enhanced, sharp corners, boxrule=0.5pt,
+  colframe=ugborder, colback=uglight,
+  top=5.5pt, bottom=5.5pt, left=9pt, right=9pt,
+  before skip=0pt, after skip=6pt
+]
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\linewidth}{@{}L{2.75cm} Y@{}}
+    \textbf{\color{ugnavy}PREPARED FOR:} & \textbf{United Group Executive Leadership} (Board of Directors, Managing Directors, Factory General Managers) \\
+    \textbf{\color{ugnavy}PLATFORM:} & \textbf{Breadcrumbs} | Enterprise Compliance \& Record Verification Platform \\
+    \textbf{\color{ugnavy}TARGET UNITS:} & LEED Platinum RMG Unit, Gunze United Ltd. (DEPZ Savar), Comilla Spinning Mills Ltd., United Rotospin Ltd. \\
+    \textbf{\color{ugnavy}OBJECTIVE:} & Converting LEED Platinum RMG, Thread, and Spinning Operations into Verifiable Export Leaders
+  \end{tabularx}
+\end{tcolorbox}
+
+United Group has already built the physical manufacturing infrastructure that international apparel buyers demand: LEED Platinum ready-made garment (RMG) units, Gunze United Ltd.'s 424 kWp (722-panel) rooftop solar array at Dhaka EPZ in Savar, zero-boiler waste-heat steam from sister concern UPGDCL, Central Effluent Treatment Plant (ETP) processing, and backward-linked yarn mills at Comilla Spinning Mills Ltd. and United Rotospin Ltd.
+
+Yet international buyers rarely pay a commercial premium for static LEED plaques or emailed Excel sheets. Global retailers question whether editable factory spreadsheets can be altered or whether unfavorable monthly registers can be withheld before an audit. Bangladeshi export plants undergo 5 to 12 overlapping audits every year at an estimated friction cost of \$15,000 to \$50,000 per plant (ITC and BGMEA benchmarks), while European Digital Product Passport (EU DPP) rules and US customs detentions tighten export market access between 2026 and 2029.
+
+\textbf{Breadcrumbs} closes this operational gap with a lightweight verification layer running beside existing factory tools. It enables United Group plants to prove that monthly wage, safety, chemical, production, and clean-energy registers are unaltered and complete. Raw worker identities, salaries, and factory unit costs stay inside United Group's local Bangladesh database; external queries return only authorized column values and cryptographic hashes under active permissions.
+
+\vspace{3pt}
+\noindent
+\begin{minipage}[t]{0.242\textwidth}\kpicard{ugnavy}{PHASE 1 PILOT EST.}{\textasciitilde\$8,000}{BDT 9.6 Lakh (1 Unit, 4 Weeks); zero production downtime}\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}\kpicard{ugteal}{GROUP ROLLOUT}{4 Months}{16-week stage-gated plan across 4 units; executive sign-off}\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}\kpicard{ugamber}{EST. 3-YEAR COST}{\textasciitilde\$70,000}{Yr 1: \textasciitilde\$38k (4 units); Yrs 2-3: \textasciitilde\$16k/yr (\$333/mo/unit)}\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}\kpicard{ugnavy}{OPERATIONAL TARGET}{40-50\%}{Illustrative cut in audit-prep hours; \$0 GPU, \$0 gas fees}\end{minipage}
+\vspace{5pt}
+
+\subsection*{Executive Summary: Four Strategic Priorities}
+\begin{enumerate}
+  \item \textbf{Closes the Withheld-Register Blind Spot:} Standard audits and file-hashing tools check whether shown files were edited, yet miss an omitted file held back from review. Breadcrumbs locks a \textbf{Monthly Period Seal} at month-end so missing registers (such as 5 sealed vs. 4 shown) trigger an immediate count mismatch.
+  \item \textbf{Protects Trade Secrets and Local Data Residency:} Raw payroll sheets, worker National IDs, and factory unit costs stay inside United Group's encrypted local Bangladesh vault, aligning with Bangladesh Personal Data Protection Ordinance No. 23 of 2026 and European GDPR erasure standards.
+  \item \textbf{Fast, Zero-Disruption Floor Adoption:} Production lines never pause. Clerks use bilingual Bangla and English templates requiring 30 minutes of training, while buyers and auditors verify proofs in a standard web browser with zero software installation.
+  \item \textbf{Disciplined Stage-Gated Budget and Clear Sensitivity:} Month 1 outlay is capped at \textasciitilde\$8,000 (BDT 9.6 Lakh) for one pilot unit. Illustrative 40\% to 50\% audit-preparation time savings alone target \$35,000 to \$50,000/year across four units, while retaining just 0.5\% (\$250,000/year) of an illustrative \$50M export book at a 10\% margin covers the entire \textasciitilde\$70,000 three-year cost.
+\end{enumerate}
+
+\begin{execbox}[ugteal]{Recommended Immediate Decision: Stage-Gated Phase 1 Shadow Pilot}
+Authorize a stage-gated \textbf{4-week Phase 1 Shadow Pilot (\textasciitilde\$8,000 / BDT 9.6 Lakh)} at one flagship unit selected by United Group executive leadership (Gunze United Ltd. at DEPZ Savar or one LEED Platinum RMG unit). Site selection, internal sign-off rules, monthly closing dates, and buyer onboarding order adapt directly to plant priorities before releasing the \textasciitilde\$30,000 multi-unit expansion.
+\end{execbox}
+
+% ============================================================================
+%  PAGE 2: WHAT BREADCRUMBS IS, PLAIN-ENGLISH KEY TERMS & COMPLIANCE PROBLEM
+% ============================================================================
+\clearpage
+\section{What Breadcrumbs Is and the Factory Problem It Solves}
+
+Bangladesh exported approximately \$38.70 billion in ready-made garments during FY 2025-26, accounting for over 80\% of national merchandise exports (EPB and BGMEA). Every export shipment depends on six routine factory registers: monthly wage and overtime sheets, fire and electrical safety logs, chemical inventories, machine maintenance records, yarn or garment output logs, and clean-energy utility readings. Today, these records reside in disconnected Excel workbooks, local HR systems, and paper binders.
+
+\subsection{Three Operational Pain Points on the Factory Floor}
+\begin{itemize}
+  \item \textbf{Audit Fatigue and Duplicate Labor:} An International Trade Centre (ITC) benchmark cited by BGMEA ranks Bangladesh first globally in compliance audits per factory. Export units undergo 5 to 12 overlapping social, safety, chemical, and environmental audits yearly (SMETA, BSCI, WRAP, SLCP, Higg FEM, RSC, and ZDHC). Direct fees average \$1,500 to \$3,500 per audit, and compliance staff spend 40 to 120 hours per visit reformatting identical spreadsheets, creating \$15,000 to \$50,000 in annual friction per plant.
+  \item \textbf{Spreadsheet Skepticism:} Harmonized checklists have not halted repeat inspections. Industry SLCP and Cascale reviews indicate that audit duplication persists because questionnaires still rely on editable factory spreadsheets. International buyers increasingly require verifiable primary records rather than emailed PDFs or static questionnaires.
+  \item \textbf{The Withheld-Register Blind Spot:} Basic file-notarization tools answer only one question: \textit{was this shown file altered?} They fail to answer the question buyers ask most: \textit{did the factory disclose every register from last month, or did it omit one overtime or wastewater log?} Presenting four authentic registers while omitting a fifth passes every basic file-hash check.
+\end{itemize}
+
+\subsection{How Breadcrumbs Proves Completeness Without Sharing Raw Files}
+When a clerk finishes a monthly register, the browser computes a \textbf{Cryptographic Hash} (a short digital fingerprint) for every row inside United Group's local network. Only that short fingerprint and non-personal labels (site, register type, and month) enter the shared permissioned ledger. Raw spreadsheets, worker identities, wages, and unit costs stay inside United Group's private local vault. At month-end, the plant manager executes a \textbf{Monthly Period Seal}, locking the exact count of filed registers permanently (Figure~\ref{fig:completeness}). If five registers were sealed and only four are later shared, the buyer's browser flags the count mismatch (\code{4 != 5}) in milliseconds without viewing any private row.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \begin{minipage}{0.95\textwidth}
+    \input{figures/fig_completeness_seal.tex}
+  \end{minipage}
+  \captionof{figure}{Standard audits and basic file hashing pass four authentic registers while missing a fifth omitted file; Breadcrumbs' Monthly Period Seal flags the gap automatically while keeping raw factory files local.}
+  \label{fig:completeness}
+\end{minipage}
+\par\vspace{3.5pt}
+
+\begin{execbox}[ugnavy]{Plain-English Guide to Six Core Platform Terms}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}L{3.5cm} Y@{}}
+  \textbf{Cryptographic Hash} & A short, fixed-length digital fingerprint calculated from a file; changing one number creates a completely different code. \\
+  \textbf{Row Salt} & A secret random code mixed with each spreadsheet row locally before hashing so outsiders cannot guess hidden wages or worker details. \\
+  \textbf{Monthly Period Seal} & A month-end digital lock recording the exact number of registers filed for a plant and month, catching omitted files by count mismatch. \\
+  \textbf{Assigned Witness} & An independent second organization (such as an accredited auditor) randomly selected to counter-sign high-stakes wage and safety logs. \\
+  \textbf{Batch Accumulator} & A compact 384-byte mathematical summary letting a buyer verify hundreds of monthly records in \textasciitilde9 ms without running a full ledger node. \\
+  \textbf{Anomaly Triage Model} & A lightweight 18 KB checker running on a normal office CPU (\$0 GPU) that flags unusual clerical patterns in \textasciitilde1 ms before closing.
+\end{tabularx}
+\end{execbox}
+
+% ============================================================================
+%  PAGE 3: MARKET & REGULATORY TIMING (2026 TO 2029)
+% ============================================================================
+\clearpage
+\section{Why United Group Needs This Now: Market and Regulatory Timing}
+
+Between 2026 and 2029, voluntary brand checklists are transitioning into binding import laws across Europe, the United States, Japan, and Bangladesh. According to USGBC and BGMEA public tallies, Bangladesh leads the world with \textbf{over 300 LEED-certified green garment factories} (including over 130 LEED Platinum facilities), representing more than half of the world's top 100 green plants.
+
+Despite leading globally in green buildings, exporters rarely earn stronger FOB pricing from static LEED plaques alone. A building plaque verifies construction day standards, not whether last month's rooftop solar output, clean steam consumption, ETP discharge, chemical stocks, and overtime wages matched those commitments. Breadcrumbs converts United Group's green infrastructure into continuous monthly proof ahead of seven converging regulatory timelines in Table~\ref{tab:regulations}.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}L{3.1cm} L{2.45cm} L{5.35cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Mandate / Trade Rule} & \textbf{\color{ugnavy}Timeline} & \textbf{\color{ugnavy}Binding Operational Requirement} & \textbf{\color{ugnavy}How Breadcrumbs Protects United Group} \\
+  \midrule
+  \textbf{EU ESPR \& Textile Digital Product Passport (DPP)} & Reg. 2024/1781; textile rules 2027-2028 & Garments entering the EU (\textasciitilde50\% of BD RMG exports) require machine-readable material, chemical, and footprint data; buyers qualify core suppliers during 2026-27 RFQs. & Exports signed JSON compliance passports ready for buyer PLM and EU DPP portals without uploading private factory spreadsheets. \\
+  \rowcolor{uglight}
+  \textbf{EU CSDDD} (Dir. 2024/1760 \& Omnibus updates) & Transposition 2027-28; phased active 2028-29 & Requires large European buyers (such as Inditex, H\&M, Primark, and Lidl) to demonstrate verifiable labor and environmental due diligence across their supply chains. & Positions United Group as a low-liability preferred supplier delivering auditable monthly proof instead of static self-declarations. \\
+  \textbf{German Supply Chain Act (LkSG)} & Active now (BAFA enforced) & Requires German apparel importers (Bangladesh's largest EU country market) to verify active wage, safety, and grievance controls across direct and indirect suppliers. & Issues verifiable monthly completeness receipts and safety proofs without exposing worker personally identifiable information (PII). \\
+  \rowcolor{uglight}
+  \textbf{US UFLPA Customs Enforcement} & Active now (30-day proof limit) & US Customs and Border Protection enforces strict forced-labor custody rules on cotton and apparel; importers face a 30-day deadline to prove clean yarn-to-garment lineage. & Links Comilla Spinning, United Rotospin, and Gunze United lot proofs into finished garment compliance packages in minutes. \\
+  \textbf{Japan METI Human Rights \& ESG Rules} & Active now (quarterly JV review) & Japanese parent firms and trading houses require verifiable quarterly ESG and labor reporting across overseas joint ventures, including Gunze Ltd. (Japan). & Gives Gunze United Ltd. Tokyo-ready monthly verification of its 424 kWp solar output, clean steam, and EPZ compliance. \\
+  \rowcolor{uglight}
+  \textbf{Bangladesh Labour \& Data Privacy Rules} & Enacted 2026 (Labour Amend. \& PDPA Ord.) & Labour rules expand unannounced DIFE inspections; Bangladesh Personal Data Protection Ordinance 2026 mandates domestic data residency and legal erasure rights. & Keeps raw worker PII encrypted inside United Group's Bangladesh vault (fully erasable) while offering DIFE a zero-PII verification feed. \\
+  \textbf{LDC Graduation \& Post-LDC EU Access} & Extended to Nov 2029 (EBA transition to 2032) & Post-LDC market access increases reliance on EU GSP+ conventions and non-tariff compliance differentiation rather than duty-free tariff margins alone. & Uses the 2026-29 runway to secure multi-season buyer contracts based on provable low compliance risk. \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Key regulatory and trade timelines (2026 to 2029) shaping United Group's export competitiveness across Europe, the United States, Japan, and Bangladesh.}
+  \label{tab:regulations}
+\end{minipage}
+\par\vspace{5pt}
+
+\subsection{Operational Fit Across United Group's Four Target Units}
+United Group holds a distinct structural advantage by integrating Tier-1 garment manufacturing, industrial sewing thread, clean captive energy, and Tier-2 spinning under unified corporate governance:
+
+\begin{itemize}
+  \item \textbf{Gunze United Ltd. (DEPZ Extension, Savar):} A 105,000 sq. ft. joint venture with Japan's Gunze Ltd. operating without fossil-fuel boilers by drawing electricity and waste-heat-recovered process steam directly from sister concern UPGDCL's 200 MW plant, connected to the DEPZ Central ETP, and supported by its 424 kWp rooftop solar array. Sealing monthly energy, chemical, and thread lot logs delivers immediate ESG verification for Japanese and European buyers.
+  \item \textbf{LEED Platinum RMG Export Operations:} Cutting, sewing, and finishing lines produce monthly wage, RMG Sustainability Council (RSC) fire and electrical safety, Zero Discharge of Hazardous Chemicals (ZDHC), and LEED utility registers. Breadcrumbs converts static LEED Platinum plaques into continuous monthly evidence.
+  \item \textbf{Comilla Spinning Mills Ltd. and United Rotospin Ltd.:} Ring-spinning and open-end rotor spinning mills supply backward-linked yarn to export garment units. Anchoring bale-to-yarn and recycled-blend lot logs connects Tier-2 spinning directly into finished garment EU DPP and US UFLPA customs dossiers without exposing inter-company transfer pricing.
+\end{itemize}
+
+\begin{execbox}[ugamber]{Strategic Timing Window: 2026 to 2029}
+International retailers are shortlisting their 2028-2030 core apparel suppliers ahead of EU Digital Product Passport mandates and Bangladesh's 2029 LDC transition. Deploying verifiable monthly record sealing early positions United Group ahead of competitors still reliant on manual spreadsheets.
+\end{execbox}
+
+% ============================================================================
+%  PAGE 4: ACCELERATED 4-MONTH (16-WEEK) IMPLEMENTATION ROADMAP
+% ============================================================================
+\clearpage
+\section{Real-World 4-Month Implementation Plan (Zero Disruption)}
+
+Manufacturing floors cannot pause for software installations. Breadcrumbs deploys as a lightweight verification layer beside United Group's existing HR payroll software, Excel registers, and ERP exports. No sewing machine, spinning frame, or finishing line alters its daily production schedule.
+
+\subsection{Executive Co-Design and Stage-Gated Governance}
+Every operational parameter in this 16-week plan adapts to United Group executive leadership's priorities. Leadership selects which flagship unit pilots first, sets internal sign-off hierarchies, establishes monthly seal cutoffs, and decides which international buyers onboard first. Financial exposure is strictly stage-gated: United Group commits an estimated \textasciitilde\$8,000 (BDT 9.6 Lakh) for the 4-week Month 1 Shadow Pilot before evaluating whether to authorize the \textasciitilde\$30,000 multi-unit expansion.
+
+\par\vspace{4pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \begin{minipage}{0.95\textwidth}
+    \input{figures/fig_rollout_roadmap.tex}
+  \end{minipage}
+  \captionof{figure}{Accelerated 4-month (16-week) zero-disruption rollout across four United Group units, protected by executive go/no-go review gates at Weeks 4, 10, and 16.}
+  \label{fig:roadmap}
+\end{minipage}
+\par\vspace{4pt}
+
+\subsection{Three-Phase Execution Schedule and Executive Sign-Off Gates}
+Table~\ref{tab:roadmap} details concrete operational deliverables, floor training footprint, and go/no-go checkpoints across Weeks 1 to 16, continuing into steady multi-unit operations from Month 5 through Month 12.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}L{2.55cm} L{2.65cm} L{5.7cm} L{2.85cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Phase \& Window} & \textbf{\color{ugnavy}Target Scope} & \textbf{\color{ugnavy}Core Operational Deliverables} & \textbf{\color{ugnavy}Floor Impact \& Training} & \textbf{\color{ugnavy}Executive Gate} \\
+  \midrule
+  \textbf{Phase 1: Shadow Pilot}\newline Weeks 1 to 4 (Month 1)\newline \textbf{\textasciitilde\$8,000} (BDT 9.6L) & \textbf{1 Flagship Unit} chosen by leadership (Gunze United DEPZ or LEED Platinum RMG unit) & Deploy isolated local Edge Vault VM and pilot gateway. Map 6 standard CSV templates (\textasciitilde350 to 450 docs/mo). Run bilingual Bangla/English UI with fast pre-close anomaly screening, Month 1 Period Seal, and missing-register check. & \textbf{Zero line downtime.} Shadow mode beside active audits. 30-min clerk training (4-6 staff) and 45-min QA manager briefing. & \textbf{Week 4 Sign-Off:} All target registers sealed ($<$15 min/wk clerk effort); $\ge$40\% cut in mock audit prep time. \\
+  \rowcolor{uglight}
+  \textbf{Phase 2: Group Rollout}\newline Weeks 5 to 10 (Months 2 to 3)\newline Part of \textasciitilde\$30k rollout & \textbf{4 Baseline Units:} LEED Platinum RMG, Gunze United, Comilla Spinning, United Rotospin & Install 4 local RAID-1 vaults (Bangladesh data residency) and 2-zone cloud sync cluster. Link spinning and thread lots to garment outputs without exposing transfer prices. Enforce 5th-business-day Monthly Seals and independent witness sign-offs. & \textbf{Zero line downtime.} Nightly CSV folder or ERP push. 30-min onboarding at 3 added units; zero install for auditors. & \textbf{Week 10 Gate:} Two sealed cycles across 4 units ($\ge$95\% on-time SLA), active witness checks, verified channel isolation. \\
+  \textbf{Phase 3: Live Ecosystem Sync}\newline Weeks 11 to 16 (Month 4 + Mo 5-12 Ops)\newline \textbf{Yr 1 Est.: \textasciitilde\$38k} & \textbf{External Partners:} EU/JP/US Buyers, BV/SGS/RSC Auditors, BGMEA Node, DIFE Observer & Open scoped Stakeholder Sync portals and expiring single-column sharing. Enable 1-click signed EU DPP JSON Passports and zero-PII regulatory checks. Operate Months 5 to 12 live sync with optional multi-org Fabric promotion. & \textbf{Zero buyer install.} External brands, auditors, and regulators verify via browser or JSON feed in milliseconds. & \textbf{Week 16 Launch:} 40-50\% target drop in audit-binder labor, $\ge$3 buyers synced for 2027-28 RFQs, EU DPP export ready. \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Stage-gated 16-week implementation schedule with zero production downtime and executive review gates at Weeks 4, 10, and 16.}
+  \label{tab:roadmap}
+\end{minipage}
+\par\vspace{5pt}
+
+\begin{execbox}[ugteal]{Low Floor Learning Curve: Bilingual Bangla and English Operation}
+Compliance staff switch freely between \textbf{Bangla and English} on every screen and download 1-click CSV templates for payroll, RSC safety, ZDHC chemicals, maintenance, production output, and LEED utility logs. Internal evaluation and Phase 1 LAN piloting support streamlined sign-in for rapid staff onboarding, while strict RFC-6238 authenticator multi-factor authentication (TOTP MFA) activates on external production gateways.
+\end{execbox}
+
+% ============================================================================
+%  PAGE 5: COMMERCIAL POSITIONING, SYSTEM CONSTRAINTS & UN SDGs
+% ============================================================================
+\clearpage
+\section{Commercial Positioning, System Constraints, and SDG Impact}
+
+Beyond lowering manual audit overhead, Breadcrumbs provides United Group's commercial and compliance teams with a verifiable positioning strategy across three external audiences: international buyers, national industry associations, and Bangladesh government regulators.
+
+\subsection{Three-Arena External Positioning Strategy}
+\begin{itemize}
+  \item \textbf{International Buyers (EU Retail Groups, Gunze Japan, US Importers):} Merchandising teams reinforce every RFQ with live Monthly Period Seals verifying that wage, safety, chemical, and clean-energy registers are unaltered and complete. Internal yarn-to-garment links allow US and EU buyers to compile 30-day UFLPA customs dossiers and Scope 3 solar/steam checks in minutes while keeping United Group's unit margins confidential.
+  \item \textbf{BGMEA, BKMEA, and Industry Standards:} BGMEA has adopted fiber-tracing initiatives (such as DigiProd Pass and AWARE) to track physical cotton and yarn movement while emphasizing factory data sovereignty. Breadcrumbs acts as a complementary evidentiary layer beneath those systems: physical tracers record \textit{where fiber traveled}, whereas Breadcrumbs proves \textit{internal factory records behind each order are complete and unaltered} without foreign SaaS lock-in.
+  \item \textbf{Government Regulators (DIFE, Dept. of Labour, BEPZA, Customs):} Under Bangladesh Personal Data Protection Ordinance No. 23 of 2026 and updated labour rules, publishing worker data on public or overseas chains violates domestic residency requirements. Breadcrumbs keeps raw factory files inside United Group's local Bangladesh database while offering regulators a read-only, zero-PII integrity feed confirming timely monthly sealing.
+\end{itemize}
+
+\subsection{Operational Benefits, System Constraints, and Mitigations}
+Table~\ref{tab:proscons} pairs each operational benefit with defined system constraints and built-in engineering and operational mitigations.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}L{2.55cm} L{4.35cm} L{4.55cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Evaluation Area} & \textbf{\color{ugnavy}Operational Benefit} & \textbf{\color{ugnavy}System Constraint} & \textbf{\color{ugnavy}Built-In Mitigation} \\
+  \midrule
+  \textbf{First-Mile Data Entry} & Monthly Period Seals flag any omitted register after filing via arithmetic count checks. & A ledger alone cannot observe an off-book sheet that was never uploaded at the floor. & Unpredictable Assigned Witness counter-signatures, fast pre-close anomaly triage, and meter/output cross-checks. \\
+  \rowcolor{uglight}
+  \textbf{Witness Collusion} & Automated random assignment prevents factories from picking friendly reviewers. & A factory and an assigned witness who actively collude could still sign an inaccurate entry. & Both organizations sign permanently on-chain; audit discovery triggers over 4$\times$ reputation penalties (-800 / -1,200). \\
+  \textbf{Local Vault Uptime} & Keeping raw files on-premises protects wages, costs, and domestic data residency rules. & Local hardware failure without backups would pause selective buyer verification queries. & RAID-1 mirrored SSD storage plus nightly encrypted offsite backups (recovery target under 15 minutes). \\
+  \rowcolor{uglight}
+  \textbf{Buyer Portal Diversity} & Zero software installation required for international buyers or accredited auditors. & Global brands run varied PLM tools (AWARE, TrusTrace, Sedex) and may need months for custom APIs. & Provides immediate browser checks and 1-click signed JSON passports; internal time savings justify pilot adoption independently. \\
+  \textbf{Pilot Runtime Path} & Phase 1 deploys rapidly on one modest server with persistent block storage. & Phase 1 runs a Fabric-modeled Python ledger rather than multi-host Hyperledger Fabric peers. & Production Hyperledger Fabric 2.5+ Raft chaincode with identical SHA-256 hashing is ready for Phase 3 promotion. \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Objective engineering evaluation of Breadcrumbs operational benefits, defined system constraints, and built-in mitigations.}
+  \label{tab:proscons}
+\end{minipage}
+\par\vspace{5pt}
+
+\subsection{Alignment with United Nations Sustainable Development Goals (UN SDGs)}
+Deploying Breadcrumbs strengthens United Group's corporate ESG reporting and export sustainability across four United Nations SDGs:
+
+\par\vspace{2pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabularx}{\textwidth}{@{}L{3.45cm} Y L{3.45cm} Y@{}}
+  \toprule[0.9pt]
+  \pill{ugred}{SDG 8} \textbf{Decent Work} & Verifies statutory wages, overtime pay, and RSC workplace safety without exposing worker PII, protecting RMG jobs through 2029. &
+  \pill{ugamber}{SDG 9} \textbf{Innovation} & Deploys lightweight enterprise verification software across Bangladeshi factories using low-power office CPU servers with zero GPU waste. \\
+  \midrule[0.4pt]
+  \pill{ugteal}{SDG 12} \textbf{Responsible Prod.} & Anchors ZDHC chemical stocks, Central ETP logs, and vertical yarn-to-garment lineage for EU Digital Product Passports. &
+  \pill{ugnavy}{SDG 13} \textbf{Climate Action} & Converts Gunze United's 424 kWp rooftop solar, UPGD zero-boiler steam, and LEED Platinum utility logs into verifiable Scope 3 proof. \\
+  \bottomrule[0.9pt]
+  \end{tabularx}
+\end{minipage}
+
+% ============================================================================
+%  PAGE 6: TECHNICAL OVERVIEW (HOW BREADCRUMBS WORKS UNDER THE HOOD)
+% ============================================================================
+\clearpage
+\begin{partbanner}{TECHNICAL \& OPERATIONAL SPECIFICATION (PAGES 6 TO 8)}{System Architecture, Cryptographic Verification, and Real-World Factory Deployment}
+\end{partbanner}
+
+\section{How Breadcrumbs Works Under the Hood}
+
+Breadcrumbs separates confidential local record storage from shared mathematical verification. Four deterministic mechanisms turn routine factory spreadsheets into tamper-evident, completeness-checked compliance proofs while keeping raw worker and pricing data off the blockchain.
+
+\subsection{Four Core Verification Mechanisms}
+\begin{enumerate}
+  \item \textbf{Selective Salted Merkle Commitments (Single-Cell Proof, Private Local Vault):} Each factory register (such as a monthly payroll sheet) is hashed row by row inside United Group's local network. Every row receives a secret 128-bit \textbf{Row Salt} (a random code combined with the row before SHA-256 hashing) so outsiders cannot guess neighboring salaries. Pairwise hashing creates one 64-character combined fingerprint (a \textbf{Merkle root}) using distinct leaf/node prefixes and odd-node promotion (preventing CVE-2012-2459 duplicate-leaf attacks). Only that root and non-personal labels enter the ledger. To verify one cell for a buyer, the vault shares that single authorized value, its row salt, and roughly eleven sibling hashes; server-side redaction strips every \code{identity} column (names, National IDs, bank details) from all external responses.
+  \item \textbf{Monthly Period Seals (Completeness Verification):} At month-end, the \code{doccustody} contract enumerates every record committed for one bucket (\code{owner|site|record\_\allowbreak type|period}) under phantom-read range protection. Closing fails unless the factory's declaration matches every ledger entry, locking \code{record\_\allowbreak count} and \code{records\_\allowbreak root}. In an example monthly batch where five registers were sealed and four are disclosed, the buyer's browser flags the count mismatch (\code{4 != 5}) immediately. Legitimate late filings require a logged three-step sequence (\code{reopen\_\allowbreak seal} $\rightarrow$ \code{commit\_\allowbreak record} $\rightarrow$ \code{amend\_\allowbreak seal}) that permanently increments an auditable amendment counter.
+  \item \textbf{Unpredictable Assigned Witness Counter-Signatures:} To counter first-mile input falsification, high-stakes files (\code{payroll\_\allowbreak register} and \code{safety\_\allowbreak inspection}) require counter-signatures from an independent second organization (such as an accredited external auditor peer). Members run a two-stage commit-reveal random seed round so no plant can predict or pick its \textbf{Assigned Witness}. Each witness records a verification depth (\code{format\_\allowbreak only}, \code{sample\_\allowbreak row\_\allowbreak recompute}, \code{source\_\allowbreak system\_\allowbreak readback}, or \code{physical\_\allowbreak presence}) alongside the round ID. Asymmetric reputation scoring (\code{+180} verified-review gain versus \code{-800} falsified witness and \code{-1,200} falsified record) turns unilateral tampering into attributable two-organization collusion.
+  \item \textbf{Batch Accumulator, Time-Delay Proof, and 18 KB Anomaly Triage Model:} Three compact services support the ledger:
+  \begin{itemize}
+    \item \textit{RSA-3072 Batch Accumulator (\code{anchor}):} Compresses monthly record batches into a constant \textbf{384-byte} summary. Verifying 500 records via Proof of Exponentiation takes \textbf{9.05 ms} (\textbf{403$\times$ faster} than recomputing individually), while non-membership proofs confirm an unfiled certificate was never committed. Under a strict \textbf{Three-Check Rule}, every proof must also match \code{doccustody} and the \code{anchored} index.
+    \item \textit{Verifiable Delay Function (VDF) Time-Delay Proof:} Enforces sequential mathematical squarings (channel floor of 262,144 steps) that cannot be speeded up in parallel across servers, deterring weekend backdating of historical months. Cross-organization signed \code{EpochDigest} summaries (\textasciitilde100 bytes) expose silent storage forks quickly.
+    \item \textit{Continuity-Gated 18 KB Anomaly Triage Model (\code{fedmodel}):} A 3,796-parameter neural network (18 KB on disk, 25 non-personal tabular features) screens uploaded files locally in \textbf{\textasciitilde1 ms on a standard office CPU} (\$0 GPU cost; 5-seed training takes \textasciitilde25 s). Shared model updates require 3-of-5 signed consortium approvals checking new-task accuracy gain, retention on prior tasks, and bounded drift. Across five test seeds, it achieves \textbf{89.04\% ROC-AUC} (74.51\% anomaly catch rate at 5.64\% false alarms under a 5\% budget; 78.48\% at 12.46\% under a 10\% budget). Scores serve strictly as pre-seal clerical triage for human reviewers, not as final proof, and do not detect cross-document omission (resolved by Monthly Period Seals).
+  \end{itemize}
+\end{enumerate}
+
+\par\vspace{3.5pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabularx}{\textwidth}{@{}L{4.15cm} L{2.95cm} L{3.6cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Platform Operation} & \textbf{\color{ugnavy}Measured Value} & \textbf{\color{ugnavy}Baseline Comparison} & \textbf{\color{ugnavy}Practical Impact for United Group} \\
+  \midrule
+  Document commitment rate & \textbf{5.34 ms / doc} (187/s) & Single-peer unbatched floor & 2,000 monthly records (5 units) commit in \textasciitilde11 s \\
+  \rowcolor{uglight}
+  Epoch ledger storage & \textbf{537 bytes / doc} & 6,777 B/doc (\textbf{12.6$\times$ smaller}) & 12 monthly anchor writes/unit/yr; tiny archive growth \\
+  External verifier state & \textbf{384 bytes (flat)} & 16,000 B (500 raw roots) & Buyers verify proofs without running a peer node \\
+  \rowcolor{uglight}
+  Batch epoch check (500 docs) & \textbf{9.05 ms} (PoE) & 3,646 ms (\textbf{403$\times$ faster}) & Constant sub-10 ms verification at any audit size \\
+  Aggregate witness (500 docs) & \textbf{8.99 ms} & 3,645 ms (\textbf{405$\times$ faster}) & Instant quarterly buyer and auditor clearance \\
+  \rowcolor{uglight}
+  RSA-3072 verify \& cert cache & \textbf{0.048 ms}; \textbf{0.008 ms} & Ed25519 0.187 ms (3.9$\times$); cold 0.140 ms (18.5$\times$) & Endorsement check takes 0.135 ms/tx with live revocation \\
+  VDF delay check (200k sq.) & \textbf{9.68 ms} verify & 10,950 ms compute (\textbf{1,132$\times$}) & Deters weekend backdating while verifying in milliseconds \\
+  \rowcolor{uglight}
+  18 KB Anomaly Triage Model & \textbf{\textasciitilde1 ms / doc} (18 KB) & 89.04\% ROC-AUC (5 seeds); \textbf{\$0 GPU} & 3,796 parameters run on factory office CPU; 25 s training \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Measured cryptographic and CPU triage benchmarks on the Fabric-modeled Python engine (3,072-bit RSA group, 5-seed triage evaluation).}
+  \label{tab:benchmarks}
+\end{minipage}
+
+% ============================================================================
+%  PAGE 7: HYBRID ARCHITECTURE & FIVE-STAKEHOLDER SYNC
+% ============================================================================
+\clearpage
+\section{Hybrid Local Vault vs. Permissioned Ledger and Stakeholder Sync}
+
+Centralized cloud portals run rapidly yet cannot stop silent editing or withheld records. Conversely, placing raw factory files on a shared blockchain exposes sensitive wages and unit costs to competitors while conflicting with data residency and right-to-erasure provisions under Bangladesh Personal Data Protection Ordinance No. 23 of 2026 and European GDPR.
+
+Breadcrumbs resolves this trade-off through a \textbf{Two-Plane Hybrid Architecture} (exposed via \code{GET /api/\allowbreak enterprise/\allowbreak architecture} and illustrated in Figure~\ref{fig:architecture}):
+\begin{itemize}
+  \item \textbf{Centralized Plane (Private Factory Vault):} Runs inside United Group's on-premises LAN or isolated Bangladesh VPC. Stores all six raw record schemas (\code{payroll\_\allowbreak register}, \code{safety\_\allowbreak inspection}, \code{chemical\_\allowbreak inventory}, \code{machine\_\allowbreak maintenance}, \code{production\_\allowbreak output}, and \code{esg\_\allowbreak utility\_\allowbreak log}), 128-bit Row Salts, buyer requests, named human review statements, hash-chained security logs (\code{audit\_\allowbreak events}), and the 18 KB Anomaly Triage Model under authenticated AES-Fernet encryption.
+  \item \textbf{Decentralized Plane (Permissioned Consortium Ledger):} Runs an Execute-Order-Validate ledger using X.509 RSA-3072 Membership Service Provider (MSP) digital identity certificates and zero gas fees. Stores only non-personal file hashes, Monthly Period Seals, single-column grants, verification receipts, witness signatures, Batch Accumulator epochs, VDF time proofs, and Continuity Gate model votes.
+\end{itemize}
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \begin{minipage}{0.94\textwidth}
+    \input{figures/fig_hybrid_architecture.tex}
+  \end{minipage}
+  \captionof{figure}{Two-plane hybrid architecture keeping raw payroll, worker PII, and costs inside United Group's encrypted local vault while syncing authorized cryptographic slices to external stakeholders.}
+  \label{fig:architecture}
+\end{minipage}
+\par\vspace{4pt}
+
+\subsection{Four-Tier Channel Isolation and Five-Stakeholder Sync Protocol}
+Confidentiality between competing international buyers is enforced structurally through separate ledger channels rather than interface filters alone. United Group operates four permissioned tiers: \textbf{(1) Bilateral Buyer Channels} (\code{doc-ug-<unit>-<buyer>}) so rival buyers receive zero bytes of each other's records; \textbf{(2) Internal Vertical Traceability} (\code{ug-internal-tier2-rmg}) rolling Comilla Spinning, United Rotospin, and Gunze United lot hashes into finished garment DPPs without exposing internal transfer prices; \textbf{(3) Consortium Governance} (\code{model-channel}) running 3-of-5 membership and model Continuity Gate votes; and \textbf{(4) Regulatory Observer Channel} (\code{anchor-observer-channel}) publishing zero-PII accumulator roots and VDF time proofs. Table~\ref{tab:sync} defines each stakeholder's exact data slice served via six audited REST endpoints (\code{/architecture}, \code{/sync/slice}, \code{/sync/export}, \code{/templates}, \code{/readiness}, and \code{/audit-log}) and the \code{/enterprise/sync} web portal.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabularx}{\textwidth}{@{}L{2.55cm} L{4.15cm} L{4.55cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Stakeholder Role} & \textbf{\color{ugnavy}Off-Chain Factory Vault Access} & \textbf{\color{ugnavy}On-Chain Authorized Slice} & \textbf{\color{ugnavy}Enterprise Sync Protocol} \\
+  \midrule
+  \textbf{United Group Factory} (\code{factory}) & Full read/write to own encrypted Vault (6 schemas, salts, requests, own audit log) & Own file hashes, Period Seals (close/reopen/amend), issued grants, witness rounds & 1-click CSV templates (\code{/templates}) or nightly ERP/HRIS/BMS push \\
+  \rowcolor{uglight}
+  \textbf{International Buyer} (\code{buyer}) & Single disclosed cell + row salt \textbf{only} under active grants (zero \code{identity} PII) & Granted hashes, Period Seals for granted buckets, own receipts, 384 B proofs & Cursor REST delta sync (\code{/sync/slice}) + SHA-256 EU DPP JSON Passport (\code{/sync/export}) \\
+  \textbf{Accredited Auditor} (BV, SGS, RSC) & Channel audit figures \& salts (zero \code{identity} PII); signed review confirmations & Channel hashes, Period Seals, Assigned Witness signatures, audit findings & Batch audit sync + \textasciitilde9 ms aggregate check + signed confirmation bundle \\
+  \rowcolor{uglight}
+  \textbf{BGMEA Consortium} (\code{consortium}) & Governance motions, SLA \& DPP readiness telemetry (zero worker PII) & Member directory, 3-of-5 Continuity Gate votes, reputation, VDF epochs & Consortium peer sync + national DPP Readiness Index (\code{/readiness}) \\
+  \textbf{Gov. Regulator} (DIFE / DoL / BEPZA) & \textbf{Strict Zero} factory documents, row values, record IDs, or worker PII & Aggregate block headers, member list, Accumulator roots, VDF proofs & Read-only Observer Feed (\code{epoch} \& \code{governance} events only) \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Five-stakeholder access and synchronization matrix enforced via channel isolation, positive API capabilities, and server-side column redaction.}
+  \label{tab:sync}
+\end{minipage}
+
+% ============================================================================
+%  PAGE 8: REAL-WORLD DEPLOYMENT, SECURITY & MULTI-UNIT SCALABILITY
+% ============================================================================
+\clearpage
+\section{Real-World Deployment Requirements, Security, and Scalability}
+
+Factory compliance software stalls when it demands costly GPU servers, custom ERP rewrites, or weeks of floor training. Breadcrumbs deploys inside standard Docker containers on modest office hardware, incurs zero blockchain gas fees, and requires zero changes to production-floor machinery.
+
+\subsection{Hardware Footprint, Workflow Integration, and Bilingual Onboarding}
+Table~\ref{tab:deploy} summarizes the server, network, backup, staff training, and scaling specifications packaged in \code{docker-compose.enterprise.yml} and the \code{ops/} operations scripts.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm} L{5.3cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Deployment Layer} & \textbf{\color{ugnavy}Production Specification} & \textbf{\color{ugnavy}Operational \& Compliance Property} \\
+  \midrule
+  \textbf{Factory Edge Vault}\newline (1 per unit) & 4 vCPU (x86\_64 $\ge$2.6 GHz), 8 GB ECC RAM, 100 GB NVMe SSD (RAID-1), on-prem LAN or BD VPC; $<$65 W mini-server or VMware/Proxmox VM on existing Online UPS & Local Bangladesh data residency (PDPA Ord. 23/2026); $<$5 GB/yr vault growth; $<$50 MB/day sync traffic over 10-50 Mbps broadband + 4G backup; \textbf{\$0 GPU} \\
+  \rowcolor{uglight}
+  \textbf{Shared Cloud HA Cluster}\newline (Group-wide) & 2$\times$ Cloud HA Orderer/Sync nodes across 2 availability zones + 2$\times$ BGMEA/Auditor peer gateways (4 vCPU, 8 GB RAM, Ubuntu 24.04 LTS) & Nginx TLS 1.3 reverse proxy, HSTS, auth/API rate limits (10 req/min auth, 30 req/s API), logical 5-node Raft quorum; shared cost across all units \\
+  \textbf{Automated Offsite Backup}\newline (\code{ops/backup\_\allowbreak vault.sh}) & Nightly daemon sidecar (0.5 vCPU, 512 MB RAM); atomic SQLite hot backup or \code{pg\_\allowbreak dump}, SHA-256 manifest, AES-256 PBKDF2 offsite S3 sync & 30-day daily + 12-month seal retention; RPO $\le$ 24 hours, RTO $<$ 15 minutes with automated restore integrity verification \\
+  \rowcolor{uglight}
+  \textbf{ERP/CSV Fit \& Bilingual Staff Training} & 6 standardized 1-click CSV templates (SAP HR, PiHR, Tally, Excel, LEED meters); live \textbf{Bangla / English} UI switcher + laminated floor SOP cards & \textbf{30-min} clerk onboarding, \textbf{45-min} QA manager session (Period Seal, 3-step amendment, buyer grants); \textbf{0 install} for buyers, auditors, and regulators \\
+  \textbf{Multi-Unit Linear Scaling} & Shared Cloud HA cluster absorbs added factories; each added unit requires only 1 local 4-vCPU Edge Vault node & Estimated 5th+ unit delta: \textbf{+\$5,100} setup (\textbf{+\$4,200} on existing VMware host) + \textbf{+\$1,800/yr} hosting; batch proofs stay flat at \textasciitilde9.05 ms \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Production hardware, network, backup, bilingual onboarding, and multi-unit scaling specifications across United Group facilities.}
+  \label{tab:deploy}
+\end{minipage}
+\par\vspace{5pt}
+
+\subsection{Verified Enterprise Security, UX Readiness, and Ledger Durability}
+Platform controls are verified across \textbf{294 passing automated tests} (167 ledger and model tests plus 127 backend security and zero-leakage tests) alongside a clean TypeScript production frontend build:
+
+\begin{itemize}
+  \item \textbf{Encryption at Rest and Legal Crypto-Shredding:} Setting \code{BREADCRUMBS\_\allowbreak FIELD\_\allowbreak ENCRYPTION\_\allowbreak KEY} wraps raw rows and salts in authenticated AES-Fernet envelopes. Destroying a retired record's salt or envelope key leaves an unrecoverable tombstone, satisfying Bangladesh Personal Data Protection Ordinance No. 23 of 2026 and GDPR right-to-erasure provisions while keeping historical Period Seals verifiable.
+  \item \textbf{Streamlined Pilot Access vs. Production TOTP MFA:} During internal evaluation and Phase 1 LAN piloting, 1-click role sign-in (\code{/api/\allowbreak auth/\allowbreak quick-login}) removes onboarding friction across all five roles. Enabling \code{BREADCRUMBS\_\allowbreak ENFORCE\_\allowbreak TOTP=true} on external gateways automatically disables quick-login (HTTP 403) and enforces RFC-6238 6-digit authenticator codes.
+  \item \textbf{Persistent Ledger Durability and Tamper-Evident Access Chain:} Committed blocks, validation outcomes, world state, and duplicate-transaction replay guards persist in SQLite (\code{BREADCRUMBS\_\allowbreak LEDGER\_\allowbreak PATH}), reloading identical hashes and passing \code{verify\_\allowbreak chain()} in under two seconds after restarts. Logins, sync queries, exports, and access denials append to a SHA-256 hash-chained \code{audit\_\allowbreak events} log behind strict HTTP security headers (\code{X-Frame-Options: DENY}, \code{nosniff}, \code{Referrer-Policy}, \code{Permissions-Policy}).
+  \item \textbf{Guided Bilingual Factory UX and Drop-In Hyperledger Fabric Promotion:} The web portal includes a live Bangla/English toggle, 1-click CSV template downloads, a guided 3-step reopened-seal amendment drawer, and the \code{/enterprise/sync} Stakeholder Sync portal. X.509 RSA-3072 certificates verify in 0.048 ms with live revocation checks and post-quantum suite tags (NIST horizon 2035). When external consortium partners (BGMEA, BV, SGS, or global brands) deploy physical peers in Phase 3, \code{model/fabric/} provides Hyperledger Fabric 2.5+ Raft chaincode (\code{doccustody.js} with full 6-schema parity) using byte-identical SHA-256 canonicalization so every API, CSV workflow, and buyer passport operates unchanged.
+\end{itemize}
+
+\begin{execbox}[ugnavy]{Scaling Path Across United Group's Industrial Portfolio}
+Starting from \textbf{1 flagship pilot unit} in Weeks 1 to 4, United Group expands to \textbf{4 baseline units} (Gunze United DEPZ, LEED Platinum RMG Unit, Comilla Spinning Mills, and United Rotospin) by Week 10, and can onboard additional garment plants or \textbf{United Sulpho-Chemicals Ltd.} for an estimated \textasciitilde\$150/month in incremental operating cost while preserving flat \textasciitilde9 ms batch verification speed.
+\end{execbox}
+
+% ============================================================================
+%  PAGE 9: ESTIMATED IMPLEMENTATION BUDGET & MULTI-UNIT COST SCALING
+% ============================================================================
+\clearpage
+\begin{partbanner}{ESTIMATED BUDGET, OPERATIONAL SENSITIVITY \& PILOT SIGN-OFF (PAGES 9 TO 10)}{Transparent Cloud/Deployment Estimates, Illustrative Operational Savings, and Executive Next Steps}
+\end{partbanner}
+
+\section{Estimated Implementation Budget and Multi-Unit Cost Scaling}
+
+Because Breadcrumbs requires \textbf{zero GPU hardware} and \textbf{zero public-blockchain gas fees}, its estimated three-year cloud, local hardware, and support budget across four United Group units stays below the cost of a single annual enterprise ERP license or one season of recurring external audits. All Bangladesh Taka (BDT) equivalents below use a uniform planning rate of \textbf{1 USD = 120 BDT}.
+
+\subsection{Three Financial Controls Built into the Deployment Plan}
+\begin{enumerate}
+  \item \textbf{Risk-Capped Month 1 Pilot (\textasciitilde\$8,000 / BDT 9.6 Lakh):} United Group commits an estimated \$8,000 for the 4-week Phase 1 Shadow Pilot at one flagship unit. The remaining \textasciitilde\$30,000 multi-unit expansion and Year 1 hosting budget releases only after executive leadership verifies Week 4 pilot metrics.
+  \item \textbf{Predictable Ongoing Hosting and Support (\textasciitilde\$333/Month per Unit):} Across four live units, Years 2 and 3 hosting and maintenance costs total an estimated \$16,000/year (\$4,000/unit/year or BDT 40,000/month per facility), covering 2-zone Cloud HA hosting, encrypted offsite backups, 99.9\% SLA support, certificate rotation, and refresher training.
+  \item \textbf{Zero Per-Record Fees or Foreign SaaS Lock-In:} Operated directly on United Group's own local and cloud infrastructure, Breadcrumbs carries zero per-document notarization charges, zero per-seat buyer portal fees, and zero foreign-currency SaaS fee escalation.
+\end{enumerate}
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}Y R{1.95cm} R{2.25cm} R{2.15cm} R{2.2cm} R{2.1cm}@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Estimated Cost Category (4 Units)} & \textbf{\color{ugnavy}Pilot (Mo 1)} & \textbf{\color{ugnavy}Mo 2-12 Setup} & \textbf{\color{ugnavy}Year 1 Est.} & \textbf{\color{ugnavy}Yr 2 / Yr 3} & \textbf{\color{ugnavy}3-Yr Est.} \\
+  \midrule
+  \textbf{1. Deployment Setup, ERP/CSV Mapping \& Hardening}\newline {\scriptsize\color{ugslate}Schema mapping, TLS 1.3, AES-Fernet vault, TOTP, channels} &
+    \makecell[r]{\$4,500 \\ {\scriptsize\color{ugslate}(BDT 5.4L)}} &
+    \makecell[r]{\$13,500 \\ {\scriptsize\color{ugslate}(BDT 16.2L)}} &
+    \makecell[r]{\textbf{\$18,000} \\ {\scriptsize\color{ugslate}(BDT 21.6L)}} &
+    \makecell[r]{\$0 / yr \\ {\scriptsize\color{ugslate}(BDT 0)}} &
+    \makecell[r]{\textbf{\$18,000} \\ {\scriptsize\color{ugslate}(BDT 21.6L)}} \\
+  \rowcolor{uglight}
+  \textbf{2. Cloud HA Cluster \& 4$\times$ RAID-1 Edge Nodes}\newline {\scriptsize\color{ugslate}\$3,600 edge hardware + \$300/mo Pilot / \$500/mo Prod cloud + S3} &
+    \makecell[r]{\$900 \\ {\scriptsize\color{ugslate}(BDT 1.08L)}} &
+    \makecell[r]{\$8,100 \\ {\scriptsize\color{ugslate}(BDT 9.72L)}} &
+    \makecell[r]{\textbf{\$9,000} \\ {\scriptsize\color{ugslate}(BDT 10.8L)}} &
+    \makecell[r]{\$6,000 / yr \\ {\scriptsize\color{ugslate}(BDT 7.2L)}} &
+    \makecell[r]{\textbf{\$21,000} \\ {\scriptsize\color{ugslate}(BDT 25.2L)}} \\
+  \textbf{3. Maintenance, 99.9\% SLA, Cert Rotation \& Audits}\newline {\scriptsize\color{ugslate}\$600/mo Pilot; \$700/mo 4-unit SLA, MSP key rotation, patches} &
+    \makecell[r]{\$1,800 \\ {\scriptsize\color{ugslate}(BDT 2.16L)}} &
+    \makecell[r]{\$6,300 \\ {\scriptsize\color{ugslate}(BDT 7.56L)}} &
+    \makecell[r]{\textbf{\$8,100} \\ {\scriptsize\color{ugslate}(BDT 9.72L)}} &
+    \makecell[r]{\$8,400 / yr \\ {\scriptsize\color{ugslate}(BDT 10.08L)}} &
+    \makecell[r]{\textbf{\$24,900} \\ {\scriptsize\color{ugslate}(BDT 29.88L)}} \\
+  \rowcolor{uglight}
+  \textbf{4. Bangla/English Training, SOPs \& Buyer Sync}\newline {\scriptsize\color{ugslate}30-min clerk + 45-min QA sessions, SOP cards, buyer onboarding} &
+    \makecell[r]{\$800 \\ {\scriptsize\color{ugslate}(BDT 0.96L)}} &
+    \makecell[r]{\$2,100 \\ {\scriptsize\color{ugslate}(BDT 2.52L)}} &
+    \makecell[r]{\textbf{\$2,900} \\ {\scriptsize\color{ugslate}(BDT 3.48L)}} &
+    \makecell[r]{\$1,600 / yr \\ {\scriptsize\color{ugslate}(BDT 1.92L)}} &
+    \makecell[r]{\textbf{\$6,100} \\ {\scriptsize\color{ugslate}(BDT 7.32L)}} \\
+  \midrule[0.9pt]
+  \rowcolor{ugnavy!8}
+  \textbf{\color{ugnavy}ESTIMATED TOTAL COST (USD)} & \textbf{\color{ugnavy}\textasciitilde\$8,000} & \textbf{\color{ugnavy}\textasciitilde\$30,000} & \textbf{\color{ugnavy}\textasciitilde\$38,000} & \textbf{\color{ugnavy}\textasciitilde\$16,000/yr} & \textbf{\color{ugnavy}\textasciitilde\$70,000} \\
+  \rowcolor{ugtealbg}
+  \textbf{\color{ugteal}APPROXIMATE BDT (@ 120 BDT/USD)} & \textbf{\color{ugteal}BDT 9.6L} & \textbf{\color{ugteal}BDT 36.0L} & \textbf{\color{ugteal}BDT 45.6L} & \textbf{\color{ugteal}BDT 19.2L/yr} & \textbf{\color{ugteal}BDT 84.0L} \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Estimated 3-year cloud, local server, onboarding, and support budget across four United Group units (planning FX: 1 USD = 120 BDT).}
+  \label{tab:budget}
+\end{minipage}
+\par\vspace{5pt}
+
+\subsection{Sub-Linear Multi-Unit Cost Scaling (3 to 5+ Facilities)}
+Because the 2-zone Cloud HA Orderer and Buyer Sync Cluster is shared group-wide, onboarding additional units scales sub-linearly. Table~\ref{tab:scaling} compares estimated three-year budgets across three, four, and five facilities.
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}Y R{2.4cm} R{2.4cm} R{2.5cm} R{3.0cm}@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Portfolio Deployment Scope} & \textbf{\color{ugnavy}Year 1 Est.} & \textbf{\color{ugnavy}Annual OpEx (Y2-3)} & \textbf{\color{ugnavy}Steady Cost / Unit} & \textbf{\color{ugnavy}3-Year Est. (USD / BDT)} \\
+  \midrule
+  \textbf{3 United Group Units} (Compact Rollout) & \textasciitilde\$32,900 & \textasciitilde\$14,200 / yr & \textasciitilde\$394 / mo & \textasciitilde\$61,300 (BDT 73.6L) \\
+  \rowcolor{ugtealbg}
+  \textbf{\color{ugnavy}4 United Group Units (Baseline Scope)} & \textbf{\color{ugnavy}\textasciitilde\$38,000} & \textbf{\color{ugnavy}\textasciitilde\$16,000 / yr} & \textbf{\color{ugnavy}\textasciitilde\$333 / mo} & \textbf{\color{ugnavy}\textasciitilde\$70,000 (BDT 84.0L)} \\
+  \textbf{5 United Group Units} (Adds RMG-2 or USCL) & \textasciitilde\$43,100 & \textasciitilde\$17,800 / yr & \textasciitilde\$297 / mo & \textasciitilde\$78,700 (BDT 94.4L) \\
+  \rowcolor{uglight}
+  \textbf{Marginal 5th+ Unit Delta} (Dedicated / Existing VM) & +\$5,100 / +\$4,200 & +\$1,800 / yr & \textasciitilde\$150 / mo & +\$8,700 (dedicated node) \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Estimated 3-year budget scaling across three to five United Group facilities; using an existing factory VMware host lowers per-unit setup from \$5,100 to \$4,200.}
+  \label{tab:scaling}
+\end{minipage}
+\par\vspace{5pt}
+
+\begin{execbox}[ugamber]{Unit Cost Reference Point}
+At an estimated \textbf{\textasciitilde\$333 per facility per month (BDT 40,000/month)} in Years 2 and 3, ongoing hosting and support across a full manufacturing plant costs less than two routine third-party re-audits per year.
+\end{execbox}
+
+% ============================================================================
+%  PAGE 10: ILLUSTRATIVE OPERATIONAL SAVINGS, SENSITIVITY & NEXT STEPS
+% ============================================================================
+\clearpage
+\section{Illustrative Operational Savings, Sensitivity, and Next Steps}
+
+Actual financial outcomes depend on each factory's audit cadence, buyer mix, and shipping schedule. Table~\ref{tab:sensitivity} and Figure~\ref{fig:roi} pair the estimated \textasciitilde\$70,000 three-year budget with three transparent, \textbf{illustrative operational sensitivity drivers} across four units:
+
+\begin{itemize}
+  \item \textbf{Driver A (Audit-Preparation Time Reduction, 40\% to 50\% Target):} Against the public ITC/BGMEA benchmark of \$15,000 to \$50,000/year per plant in audit-prep friction, cutting manual binder assembly and repeated document reformatting by 40\% to 50\% yields an illustrative \textbf{\$35,000 to \$50,000/year} in steady-state staff and re-audit overhead avoided across four units (\textasciitilde50\% realization during Year 1 rollout).
+  \item \textbf{Driver B (Fewer Document-Related Shipment Holds):} Pre-seal 1 ms anomaly screening and instant signed verification packages help prevent customs or buyer compliance holds (commonly \$15,000 to \$30,000 in demurrage or air-freight penalties per event). Avoiding 1 to 2 holds/year across four export units adds an illustrative \textbf{\$15,000 to \$30,000/year} in avoided friction.
+  \item \textbf{Driver C (Export Order Retention Sensitivity, 10\% Net Margin Basis):} Against an illustrative \$50M combined 4-unit export book, retaining or winning just \textbf{0.5\%} (\$250,000/year) of export volume at a conservative 10\% contribution margin equals \textbf{\$25,000/year} (\$75,000 over three years) in protected margin, covering the full \textasciitilde\$70,000 three-year system cost on order retention sensitivity alone.
+\end{itemize}
+
+\par\vspace{3pt}\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \begin{minipage}{0.92\textwidth}
+    \input{figures/fig_roi_projection.tex}
+  \end{minipage}
+  \captionof{figure}{Estimated 3-year deployment and hosting cost versus illustrative annual operational savings midpoints (Panel A) and cumulative planning sensitivity curves across four United Group units (Panel B).}
+  \label{fig:roi}
+\end{minipage}
+\par\vspace{3pt}
+
+\begin{minipage}{\textwidth}
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}L{4.85cm} R{2.4cm} R{2.45cm} R{2.45cm} Y@{}}
+  \toprule[1.1pt]
+  \rowcolor{ugnavy!9}
+  \textbf{\color{ugnavy}Illustrative Sensitivity Scenario (4 Units)} & \textbf{\color{ugnavy}Steady Annual} & \textbf{\color{ugnavy}3-Yr Illust.*} & \textbf{\color{ugnavy}Est. 3-Yr Cost} & \textbf{\color{ugnavy}Key Planning Takeaway} \\
+  \midrule
+  \textbf{1. Audit-Prep Savings Only}\newline {\scriptsize\color{ugslate}40-50\% manual audit-prep cut; \$0 order lift} & \$35k-\$50k & \$90k-\$125k & \textasciitilde\$70,000 & Internal labor savings alone exceed estimated 3-yr cost \\
+  \rowcolor{ugtealbg}
+  \textbf{\color{ugnavy}2. Combined Operational Floor}\newline {\scriptsize\color{ugslate}Audit-prep savings + 1-2 shipment holds avoided/yr} & \textbf{\color{ugteal}\$50k-\$80k} & \textbf{\color{ugteal}\$130k-\$200k} & \textbf{\color{ugnavy}\textasciitilde\$70,000} & Typical cost recovery within \textasciitilde10-14 months (illustrative) \\
+  \textbf{3. Ops Floor + 0.5\% Order Retention}\newline {\scriptsize\color{ugslate}Illustrative \$50M book @ 10\% margin (+\$25k/yr)} & \$75k-\$105k & \$185k-\$255k & \textasciitilde\$70,000 & 0.5\% order retention alone covers full 3-yr budget \\
+  \rowcolor{uglight}
+  \textbf{4. Ops Floor + 1.0\% Order Retention}\newline {\scriptsize\color{ugslate}Illustrative \$50M book @ 10\% margin (+\$50k/yr)} & \$100k-\$130k & \$240k-\$310k & \textasciitilde\$70,000 & Strong commercial buffer ahead of 2027-29 EU DPP rules \\
+  \bottomrule[1.1pt]
+  \end{tabularx}
+  \captionof{table}{Illustrative 3-year operational savings and export order retention sensitivity across four United Group units. *Includes 50\% Year 1 ramp for operational savings and 20\% Year 1 ramp for retention sensitivity; all values are illustrative planning ranges, not guaranteed profits.}
+  \label{tab:sensitivity}
+\end{minipage}
+\par\vspace{4.5pt}
+
+\begin{tcolorbox}[
+  enhanced, sharp corners, boxrule=0.8pt, leftrule=3.5pt,
+  colframe=ugnavy, borderline west={3.5pt}{0pt}{ugteal},
+  colback=uglight,
+  top=5.5pt, bottom=5.5pt, left=9pt, right=9pt,
+  before skip=3pt, after skip=0pt
+]
+  {\fontsize{9.0}{10.5}\selectfont\bfseries\color{ugnavy}RECOMMENDED NEXT STEP: PHASE 1 SHADOW PILOT AUTHORIZATION}\par\vspace{2.5pt}
+  {\footnotesize
+  \begin{tabularx}{\linewidth}{@{}L{0.5cm} Y@{}}
+    \textbf{\color{ugteal}1.} & \textbf{Select Pilot Unit \#1:} Designate \textbf{Gunze United Ltd. (DEPZ Savar)} or \textbf{1 flagship LEED Platinum RMG unit} for the Month 1 Shadow Pilot. \\
+    \textbf{\color{ugteal}2.} & \textbf{Assign Two Operational Leads:} Nominate one Plant Compliance Officer and one IT Administrator for Week 1 local vault setup and CSV template mapping. \\
+    \textbf{\color{ugteal}3.} & \textbf{Authorize \textasciitilde\$8,000 (BDT 9.6 Lakh) Month 1 Cap:} Execute the 4-week zero-disruption pilot, culminating in a \textbf{Week 4 Executive Go/No-Go Review} before releasing the \textasciitilde\$30,000 multi-unit expansion.
+  \end{tabularx}
+  \par\vspace{3pt}{\color{ugborder}\rule{\linewidth}{0.5pt}}\par\vspace{3pt}
+  \begin{tabularx}{\linewidth}{@{}Y R{8.4cm}@{}}
+    {\scriptsize\color{ugslate}\textbf{Prepared for:} United Group Executive Leadership | Breadcrumbs Enterprise Platform} &
+    {\scriptsize\color{ugslate}\textbf{Sources:} EPB/BGMEA FY26, USGBC, EU ESPR/CSDDD, US UFLPA, ITC/SLCP, 294 tests}
+  \end{tabularx}}
+\end{tcolorbox}
+
+\end{document}

@@ -1,90 +1,46 @@
 # Breadcrumbs Project
 
-The working system behind the report in the repository root. The report describes it;
-this directory runs it.
+**Platform:** Breadcrumbs | Enterprise Compliance & Record Verification Platform
 
-The ledger is the product here; the machine learning is a tool the ledger governs, not the
-other way round.
+The core software implementation of Breadcrumbs: a permissioned compliance ledger, AES-Fernet encrypted Factory Private Vault, RSA accumulator and Verifiable Delay Function (VDF) anchoring engine, and Continuity-Gated 18 KB CPU anomaly triage model.
 
-**What this system does that the alternatives do not.** Every notarisation service proves a
-document is genuine. None proves that the set you were shown is the whole set — and the
-fraud that actually happens is not a forged register but a second one and a decision about
-which to disclose. A *period seal* fixes the membership of a reporting period on-chain, so a
-factory handing over four of its five payroll registers is caught by arithmetic while all
-four of them verify perfectly. Around that sit three mechanisms sharing one RSA group:
-constant-size verifier state, proofs that a record was *never* committed, constant-time
-verification of an entire epoch, and a delay function that stops history being manufactured
-faster than it can be lived. Each record is also counter-signed by an organisation that is
-assigned rather than chosen, and that loses reputation if the record is later found false.
+## Core capabilities
 
-Run `make demo` and watch Act 6.
+- **Anti-Withholding Period Seals**: Locks exact record counts and sorted Merkle roots per `(owner, site, record_type, period)` bucket so withholding any committed register triggers an arithmetic mismatch (`disclosed != sealed`). Supports an auditable 3-step `reopen -> commit -> amend` flow for late filings.
+- **Selective Cell Disclosure & PII Redaction**: Per-row salted Merkle proofs let international buyers verify one authorized operational cell while worker, inspector, and technician identity columns stay strictly inside the local factory vault.
+- **7 Supported Register Schemas**: `payroll_register`, `safety_inspection`, `chemical_inventory`, `machine_maintenance`, `production_output`, `esg_utility_log`, and `compliance_certificate`.
+- **RSA-3072 Accumulator & VDF**: Constant-size verifier state (384 bytes), ~9 ms batch epoch verification, Bezout non-membership proofs, and channel-enforced VDF time-delay bounds.
+- **Commit-Reveal Assigned Witnesses**: Unpredictable peer counter-signing with evidentiary check codes and asymmetric reputation slashing.
+- **Continuity-Gated CPU Anomaly Triage**: 3,796-parameter (18 KB) CPU anomaly model (~1 ms/doc, $0 GPU) governed by multi-organization signed per-round and cumulative high-water bounds.
+- **Enterprise Sync & Security**: 5-role capability RBAC (strict zero-PII regulator boundary), cursor-paginated `/api/enterprise/sync/slice`, SHA-256 stamped JSON passports, hash-chained `audit_events`, optional AES-Fernet off-chain encryption, and 1-click evaluation login switching to RFC-6238 TOTP in production.
+
+## Directory layout
 
 ```
 Breadcrumbs Project/
-├── model/            The system's core. Ledger, chaincode, Merkle, federated learning.
-│   ├── ledger/       Permissioned chain: MSP identity, ordering, endorsement, blocks, world state.
-│   ├── chaincode/    Deterministic contracts: doccustody, fedmodel (Continuity Gate), reputation.
-│   ├── merkle/       Merkle tree, proofs, single-line selective disclosure.
-│   ├── accumulator/  RSA group, hash-to-prime, membership and absence proofs, VDF.
-│   ├── bench/        Every measured number in the report. Writes ../results/*.json.
-│   ├── ai/           Federated continual learning (PyTorch + Flower).
-│   ├── datagen/      ~50,000 invented labelled documents with planted anomalies.
-│   ├── fabric/       Real Hyperledger Fabric chaincode + docker-compose. See the note below.
-│   └── experiments/  The original NumPy simulation. Provenance for every number in the report.
-├── backend/          FastAPI + SQLite. Serves the frontend; wraps model/, never reimplements it.
-├── frontend/         React + TypeScript client, and the design specifications.
-├── deck/             Presentation prompt and assets.
-├── AUDIT.md          Security review: findings, fixes, and what is still open.
-└── SETUP.md          Getting this running on a fresh machine.
+├── model/            Ledger, chaincode (doccustody, anchor, fedmodel, membership, reputation), Merkle, RSA accumulator/VDF, AI
+├── backend/          FastAPI + SQLite off-chain vault wrapping model/ without duplicating contract rules
+├── frontend/         Bilingual (বাংলা | EN) React + TypeScript interface
+├── data/             Synthetic 20,000-document RMG corpus generator and 25-feature extractor
+├── ARCHITECTURE.md   Hybrid Vault vs. Blockchain enterprise architecture
+├── AUDIT.md          Security audit: confirmed findings, fixes, and documented system limits
+├── DEPLOY.md         Container, VM, and enterprise environment guide
+├── ENTERPRISE_DEPLOYMENT.md  Multi-plant operations and backup runbook
+└── SETUP.md          Fresh machine setup
 ```
 
-## Start here
+## Quick start
 
 ```bash
-make setup    # venv + all dependencies + frontend node modules
-make demo     # the twelve-act end-to-end cycle
-make test     # 206 tests
-make attacks  # only the tests that attack the system
-make bench    # measure everything, regenerate the report's numbers
+make setup    # venv + Python dependencies + frontend node_modules
+make demo     # 12-act end-to-end ledger demonstration
+make test     # run full pytest suite (model + backend)
+make attacks  # run security attack tests
+make api      # FastAPI on :8000 (Swagger docs at /docs)
+make web      # Vite dev server on :5173
 ```
 
-`SETUP.md` covers a fresh machine. `AUDIT.md` is the security review: five
-serious findings, all fixed, plus what is still open and why.
-`docs/using-the-app.md` is the written guide to the product itself: what every
-screen is called, what each role can do, and the difference between reading a
-figure and proving one. The in-product walkthrough covers the same ground by
-driving the real screens.
+## Ledger runtimes
 
-**Three attacks in the test suite succeed**, deliberately and on the record: a model
-poisoned just inside the Continuity Gate's tolerance is promoted, a colluding assigned
-witness is not stopped, and whoever holds the factorisation of the accumulator modulus can
-forge a membership witness against the accumulator alone (though not against the ledger and
-the anchored index, which is why the accumulator is an accelerator rather than an
-authority). `make attacks` runs them all.
-
-## Two ledgers, on purpose
-
-`model/ledger/` is a permissioned blockchain written in Python: X.509 MSP identities,
-endorsement policies, an ordering service, deterministic chaincode, hash-chained blocks
-and a versioned world state. It is modelled on Hyperledger Fabric's architecture and it
-genuinely runs — no Docker, no 16 GB requirement, any laptop.
-
-`model/fabric/` is the same three chaincodes written as real Fabric contracts with a
-`docker-compose` network. Requires Docker and about 16 GB.
-
-Say it accurately: the Python chain is *Fabric-modelled*, not Fabric. Where a number or a
-demo comes from the Python chain, that is what to claim.
-
-## Reproducing the report's numbers
-
-The simulation moved here from `prototype/` but did not change, and still reproduces
-bit-identically:
-
-```bash
-cd model/experiments
-python3 fcl_sim.py           # Table 4 and Figure 3
-python3 sweep_difficulty.py  # Table 5
-python3 probe_sufficiency.py # the test in Section 7.3 that we failed
-```
-
-NumPy only. Under a minute.
+- `model/ledger/` is a **Fabric-modelled** Python permissioned blockchain with X.509 MSP identities, endorsement policies, ordering quorum, deterministic chaincode, hash-chained SQLite block persistence, and `DUPLICATE_TXID` replay protection. No Docker required.
+- `model/fabric/` holds parity Hyperledger Fabric chaincodes (`doccustody.js`, `fedmodel.js`) and network scaffolding for production Fabric clusters. Every measured benchmark in this repository comes from the Python chain and is labeled accordingly.

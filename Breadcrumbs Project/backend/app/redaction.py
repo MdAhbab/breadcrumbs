@@ -36,6 +36,9 @@ IDENTITY_FIELDS = {
     "inspector_ref",
     "operator_ref",
     "supervisor_ref",
+    "line_supervisor_ref",
+    "meter_reader_ref",
+    "auditor_ref",
 }
 
 # Substrings that mark a column as personal wherever it turns up. A corpus grows
@@ -55,6 +58,12 @@ OPEN_FIELDS = {
     "msds_on_file", "zdhc_listed", "parts_replaced", "notes",
     "paid_on", "serviced_on", "inspected_on", "signed_on", "next_due_on",
     "remediation_due", "period", "site",
+    # production_output structural context
+    "line_ref", "output_date",
+    # esg_utility_log structural context
+    "facility_unit", "meter_ref", "log_date", "leed_standard",
+    # compliance_certificate structural context
+    "standard_name", "issuing_body", "issued_on", "expires_on", "scope_summary", "status",
 }
 
 LABELS = {
@@ -76,6 +85,34 @@ LABELS = {
     "consumed_kg": "Consumed (kg)",
     "received_kg": "Received (kg)",
     "disposed_kg": "Disposed (kg)",
+    "downtime_minutes": "Downtime (min)",
+    # production_output labels
+    "line_ref": "Production line",
+    "output_date": "Output date",
+    "buyer_code": "Buyer code",
+    "units_produced": "Units produced",
+    "workers_present": "Workers present",
+    "machine_hours": "Machine hours",
+    "electricity_kwh": "Electricity (kWh)",
+    # esg_utility_log labels
+    "facility_unit": "Facility unit",
+    "meter_ref": "Meter ref",
+    "log_date": "Log date",
+    "grid_electricity_kwh": "Grid electricity (kWh)",
+    "rooftop_solar_kwh": "Rooftop solar (kWh)",
+    "steam_kg": "WHRB steam (kg)",
+    "water_intake_m3": "Water intake (m3)",
+    "etp_recycled_m3": "ETP recycled water (m3)",
+    "scope2_co2e_kg": "Scope 2 CO2e (kg)",
+    "leed_standard": "LEED rating",
+    # compliance_certificate labels
+    "certificate_id": "Certificate ID",
+    "standard_name": "Standard",
+    "issuing_body": "Issuing body",
+    "issued_on": "Issued on",
+    "expires_on": "Expires on",
+    "scope_summary": "Scope summary",
+    "status": "Status",
 }
 
 
@@ -84,7 +121,13 @@ def label_for(field: str) -> str:
     if field in LABELS:
         return LABELS[field]
     text = field.replace("_", " ")
-    for suffix, unit in (("bdt", "(BDT)"), ("kg", "(kg)"), ("ref", "")):
+    for suffix, unit in (
+        ("bdt", "(BDT)"),
+        ("kg", "(kg)"),
+        ("kwh", "(kWh)"),
+        ("m3", "(m3)"),
+        ("ref", ""),
+    ):
         if text.endswith(f" {suffix}"):
             text = f"{text[: -len(suffix) - 1]} {unit}".strip()
     return text[:1].upper() + text[1:]
@@ -93,10 +136,15 @@ def label_for(field: str) -> str:
 def classify(field: str) -> str:
     """`identity`, `open`, or `sensitive` — in that order of precedence."""
     lowered = field.lower()
-    if lowered in IDENTITY_FIELDS or any(h in lowered for h in IDENTITY_HINTS):
+    if lowered in IDENTITY_FIELDS:
         return "identity"
+    # Curated non-person structural fields (such as `standard_name` on a
+    # compliance certificate) take precedence over broad substring hints like
+    # `_name`, while any unseen personal field still falls into IDENTITY_HINTS.
     if lowered in OPEN_FIELDS:
         return "open"
+    if any(h in lowered for h in IDENTITY_HINTS):
+        return "identity"
     return "sensitive"
 
 

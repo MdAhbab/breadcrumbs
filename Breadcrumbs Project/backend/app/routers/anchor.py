@@ -122,13 +122,14 @@ def anchor_state(user: CurrentUser) -> dict:
             "installed": False,
             "reason": "no accumulator parameters have been installed on this channel",
         }
+    params = ledger.query(DOCUMENT_CHANNEL, "anchor", "get_anchor_params", {}, user.role)
+    channel_min = int((params or {}).get("minimum_iterations") or 0)
     return _no_bare_bigints({
         "installed": True,
         **state,
-        # The delay work one epoch is expected to carry. The interface compares a
-        # beacon against it, so it has to come from the same place the publisher
-        # reads it from rather than being a constant typed into the frontend.
-        "minimum_iterations": settings.anchor_minimum_iterations,
+        # The delay work one epoch is expected to carry, taking the stricter of
+        # API configuration and channel-enforced anchor_params.
+        "minimum_iterations": max(settings.anchor_minimum_iterations, channel_min),
     })
 
 
@@ -174,6 +175,9 @@ def is_anchored(prime_hex: str, user: CurrentUser) -> dict:
     entry = ledger.query(
         DOCUMENT_CHANNEL, "anchor", "is_anchored", {"prime_hex": prime_hex}, user.role
     )
+    if user.read_only and isinstance(entry, dict):
+        # Never expose factory document identifiers or site buckets to the observer.
+        entry = {k: v for k, v in entry.items() if k != "key"}
     return _no_bare_bigints({"anchored": entry is not None, "entry": entry})
 
 

@@ -6,40 +6,25 @@ import {
   type Grant, type RecordPreview as Preview, type RecordReviews,
 } from '../lib/api';
 import { commas } from '../lib/format';
+import { useLang } from '../lib/i18n';
 import { useApi, type Query } from '../lib/useApi';
 import { ReviewSignoff, ReviewSignoffPanel } from './ReviewSignoff';
 import { Failed, Result } from './states';
 import './documentcheck.css';
 
-/**
- * A document, and the proof that it is real, on one screen.
- *
- * The previous version of this page asked for a grant, a row number and a
- * column name, then returned one value. That is the shape of the API, not the
- * shape of the question: nobody knows they want row 0 of anything. A buyer
- * opens what it was given, reads it, and wants to know whether it is true.
- *
- * So this is the document. Every row it holds, every column this account may
- * read, and a check against the ledger on each row that runs a real Merkle
- * proof and writes a real receipt. Nothing here is a summary of the proof
- * screen; it *is* the proof screen.
- *
- * Opening the file is a read and writes nothing. Checking a row writes a
- * receipt under your name, so the line over the table says so in one sentence.
- */
 type RowState = 'checking' | 'passed' | 'failed' | undefined;
 
+/**
+ * Redacted document table paired with live per-row and batch Merkle verification
+ * against the on-chain root, plus individual review confirmation below.
+ */
 export function DocumentCheck({
   recordId, reviews,
 }: {
   recordId: string;
-  /** Passed in where the page above already holds the reviews, so a count it
-      draws elsewhere and this panel cannot disagree. Left out, the panel
-      fetches for itself. */
   reviews?: Query<RecordReviews>;
 }) {
-  // The whole document, not a glance at it: you cannot check a figure you
-  // cannot see.
+  const { tr } = useLang();
   const preview = useApi(() => api.recordPreview(recordId, 500), [recordId]);
   const grants = useApi(() => api.grants(), []);
 
@@ -47,16 +32,22 @@ export function DocumentCheck({
   const [running, setRunning] = useState(false);
   const [at, setAt] = useState(0);
   const [failure, setFailure] = useState<ApiError | null>(null);
+  const [receiptTick, setReceiptTick] = useState(0);
 
-  // Only a column covered by a live permission can be proved: a receipt names
-  // the exact figure it covers, and the contract refuses to write one outside
-  // that. Reading is wider than proving, and the table says which is which.
   const provable: Grant[] = (grants.data ?? []).filter(
     (g) => g.record_id === recordId && g.status === 'active',
   );
 
-  const checkRow = async (index: number) => {
-    if (!provable.length) return;
+  const syncReviewReceipts = () => {
+    if (reviews) {
+      reviews.reload();
+    } else {
+      setReceiptTick((n) => n + 1);
+    }
+  };
+
+  const checkRow = async (index: number, notifyReviews = true) => {
+    if (!provable.length) return false;
     setState((s) => ({ ...s, [index]: 'checking' }));
     let ok = true;
     for (const grant of provable) {
@@ -75,6 +66,7 @@ export function DocumentCheck({
       }
     }
     setState((s) => ({ ...s, [index]: ok ? 'passed' : 'failed' }));
+    if (notifyReviews) syncReviewReceipts();
     return ok;
   };
 
@@ -83,31 +75,37 @@ export function DocumentCheck({
     setFailure(null);
     for (let i = 0; i < count; i += 1) {
       setAt(i + 1);
-      await checkRow(i);
+      await checkRow(i, false);
     }
     setRunning(false);
     setAt(0);
+    syncReviewReceipts();
   };
 
   return (
     <>
       <section className="doc">
-        <Result query={preview} pendingLabel="Opening the document">
+        <Result
+          query={preview}
+          pendingLabel={tr('Opening the document', 'নথি খোলা হচ্ছে')}
+        >
           {(p: Preview) => {
             const checked = Object.values(state).filter((v) => v === 'passed').length;
             const failed = Object.values(state).filter((v) => v === 'failed').length;
-            // One receipt per released figure per row: the arithmetic the
-            // reader needs before pressing, not after.
             const receipts = p.shown_rows * provable.length;
 
             return (
               <>
                 <header className="doc__head">
                   <div>
-                    <h2 className="doc__title">What you can see, and whether it is real</h2>
+                    <h2 className="doc__title">
+                      {tr('Disclosed rows and ledger proof', 'দৃশ্যমান সারি ও লেজার যাচাই')}
+                    </h2>
                     <p className="small doc__sub">
-                      {commas(p.shown_rows)} row{p.shown_rows === 1 ? '' : 's'} · you can
-                      read {p.readable_columns} of {p.total_columns} columns
+                      {tr(
+                        `${commas(p.shown_rows)} row${p.shown_rows === 1 ? '' : 's'} · ${p.readable_columns} of ${p.total_columns} columns visible`,
+                        `${commas(p.shown_rows)}টি সারি · মোট ${p.total_columns}টির মধ্যে ${p.readable_columns}টি কলাম দৃশ্যমান`,
+                      )}
                     </p>
                   </div>
                   {provable.length > 0 && (
@@ -116,26 +114,34 @@ export function DocumentCheck({
                       className="btn btn--primary btn--sm"
                       onClick={() => void checkAll(p.shown_rows)}
                       disabled={running}
-                      title={`Writes ${commas(receipts)} receipt${receipts === 1 ? '' : 's'} to the ledger`}
+                      title={tr(
+                        `Writes ${commas(receipts)} receipt${receipts === 1 ? '' : 's'} to the ledger`,
+                        `লেজারে ${commas(receipts)}টি যাচাই রিসিট সংরক্ষণ করবে`,
+                      )}
                     >
                       <Play size={13} />
                       {running
-                        ? `Checking row ${commas(at)} of ${commas(p.shown_rows)}…`
-                        : 'Check every row against the ledger'}
+                        ? tr(
+                          `Checking row ${commas(at)} of ${commas(p.shown_rows)}…`,
+                          `সারি ${commas(at)} / ${commas(p.shown_rows)} যাচাই হচ্ছে…`,
+                        )
+                        : tr('Check every row against the ledger', 'সব সারি লেজারের সাথে যাচাই করুন')}
                     </button>
                   )}
                 </header>
 
-                {/* What the check button does, before it is pressed: it writes to
-                    the ledger, which a filter would not. The owner has nothing to
-                    check here, and is not told so. */}
                 {p.access !== 'owner' && (
                   <div className="doc__explain">
                     <p className="doc__explainline">
                       {provable.length > 0
-                        ? 'Each check compares a row with the fingerprint the factory '
-                          + 'published. It leaves a receipt in your name that the factory can see.'
-                        : 'Nothing here was released to you, so there is no check to run.'}
+                        ? tr(
+                          'Each check recomputes the salted Merkle path against the factory root and writes a receipt under your name.',
+                          'প্রতিটি যাচাই কারখানার রুটের সাথে মার্কেল পথ মিলিয়ে দেখে এবং আপনার নামে রিসিট সংরক্ষণ করে।',
+                        )
+                        : tr(
+                          'No provable field grant is active on this document.',
+                          'এই নথির কোনো কলামের ওপর আপনার যাচাই অনুমতি সক্রিয় নেই।',
+                        )}
                     </p>
                   </div>
                 )}
@@ -143,10 +149,14 @@ export function DocumentCheck({
                 {(checked > 0 || failed > 0) && (
                   <p className={`doc__tally ${failed ? 'is-bad' : 'is-ok'}`}>
                     {failed === 0
-                      ? `${commas(checked)} row${checked === 1 ? '' : 's'} checked against `
-                        + 'the ledger. Every one matched.'
-                      : `${commas(checked)} matched, ${commas(failed)} did not. `
-                        + 'A row that does not match was changed after it was published.'}
+                      ? tr(
+                        `${commas(checked)} row${checked === 1 ? '' : 's'} checked against the ledger. Every row matched.`,
+                        `${commas(checked)}টি সারি লেজারের সাথে যাচাই করা হয়েছে। প্রতিটি সারি হুবহু মিলেছে।`,
+                      )
+                      : tr(
+                        `${commas(checked)} matched, ${commas(failed)} did not match. A mismatch indicates post-commit tampering.`,
+                        `${commas(checked)}টি মিলেছে, ${commas(failed)}টি মেলেনি। অমিল মানে নথি প্রকাশের পর পরিবর্তন হয়েছে।`,
+                      )}
                   </p>
                 )}
 
@@ -157,9 +167,9 @@ export function DocumentCheck({
                     <thead>
                       <tr>
                         {provable.length > 0 && (
-                          <th scope="col" className="doc__checkcol">Check</th>
+                          <th scope="col" className="doc__checkcol">{tr('Check', 'যাচাই')}</th>
                         )}
-                        <th scope="col" className="doc__rowno">Row</th>
+                        <th scope="col" className="doc__rowno">{tr('Row', 'সারি')}</th>
                         {p.columns.map((c) => (
                           <th
                             key={c.name}
@@ -189,12 +199,15 @@ export function DocumentCheck({
                                   className={`doc__check is-${rowState ?? 'idle'}`}
                                   onClick={() => void checkRow(i)}
                                   disabled={running || rowState === 'checking'}
-                                  aria-label={`Check row ${i + 1} against the ledger`}
+                                  aria-label={tr(
+                                    `Check row ${i + 1} against the ledger`,
+                                    `সারি ${i + 1} লেজারের সাথে যাচাই করুন`,
+                                  )}
                                 >
                                   {rowState === 'passed' ? <Check size={12} strokeWidth={3} />
                                     : rowState === 'failed' ? <X size={12} strokeWidth={3} />
                                       : rowState === 'checking' ? '…'
-                                        : 'check'}
+                                        : tr('check', 'যাচাই')}
                                 </button>
                               </td>
                             )}
@@ -202,7 +215,7 @@ export function DocumentCheck({
                             {p.columns.map((c) => (
                               <td key={c.name} className={c.visible ? '' : 'is-hidden'}>
                                 {c.visible ? (
-                                  cell(row[c.name])
+                                  cell(row[c.name], tr)
                                 ) : (
                                   <span className="doc__redacted" title={c.reason}>███</span>
                                 )}
@@ -217,13 +230,18 @@ export function DocumentCheck({
 
                 {p.total_rows > p.shown_rows && (
                   <p className="small doc__note">
-                    Showing {commas(p.shown_rows)} of {commas(p.total_rows)} rows.
+                    {tr(
+                      `Showing ${commas(p.shown_rows)} of ${commas(p.total_rows)} rows.`,
+                      `মোট ${commas(p.total_rows)}টি সারির মধ্যে ${commas(p.shown_rows)}টি প্রদর্শিত।`,
+                    )}
                   </p>
                 )}
                 {p.readable_columns < p.total_columns && (
                   <p className="small doc__note">
-                    Columns with a padlock are closed to you. Only the factory sees
-                    people&rsquo;s names.
+                    {tr(
+                      'Locked columns stay hidden from external parties. Worker identities remain strictly inside the factory vault.',
+                      'তালাবদ্ধ কলামগুলো বাইরের পক্ষের কাছে গোপন থাকে। কর্মীদের ব্যক্তিগত তথ্য কেবল কারখানার ভল্টে সংরক্ষিত থাকে।',
+                    )}
                   </p>
                 )}
               </>
@@ -232,22 +250,24 @@ export function DocumentCheck({
         </Result>
       </section>
 
-      {/* Putting your name to what you have just read. Below the document
-          rather than beside it: you sign after reading, and a signature block
-          floating alongside the table invites signing before. */}
       {reviews
         ? <ReviewSignoffPanel recordId={recordId} query={reviews} />
-        : <ReviewSignoff recordId={recordId} />}
+        : <ReviewSignoff recordId={recordId} refreshSignal={receiptTick} />}
     </>
   );
 }
 
-function cell(value: unknown) {
-  if (value === null || value === undefined || value === '') return <span className="dim">empty</span>;
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
-  if (Array.isArray(value)) return value.length ? value.join(', ') : <span className="dim">none</span>;
+function cell(value: unknown, tr: (en: string, bn: string) => string) {
+  if (value === null || value === undefined || value === '') {
+    return <span className="dim">{tr('empty', 'খালি')}</span>;
+  }
+  if (typeof value === 'boolean') return value ? tr('yes', 'হ্যাঁ') : tr('no', 'না');
+  if (Array.isArray(value)) {
+    return value.length ? value.join(', ') : <span className="dim">{tr('none', 'নেই')}</span>;
+  }
   if (typeof value === 'number') {
     return <span className="doc__num">{value.toLocaleString('en-GB')}</span>;
   }
   return String(value);
 }
+

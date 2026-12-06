@@ -10,50 +10,66 @@ import { Tech } from '../components/Tech';
 import { Disclosure, HashChip, LedgerRow, Seal } from '../components/ui';
 import { WitnessPanel } from '../components/WitnessPanel';
 import {
-  ApiError, api, purposeLabel, recordLabel, shortMsp,
-  type Grant, type RecordDetail as Detail,
+  ApiError, api, purposeLabel, shortMsp,
+  type Grant, type LedgerRecord, type RecordDetail as Detail,
 } from '../lib/api';
 import { commas, dateTime, longDate, period, permissionStatus } from '../lib/format';
+import { recordLabelLocalized, useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { useFieldLabel } from '../lib/useFieldLabel';
 import './record.css';
 
-/** One record: what is in it, what has happened to it, and who may read it. */
+const PERM_STATUS_BN: Record<string, string> = {
+  active: 'সক্রিয়',
+  pending: 'অপেক্ষমাণ',
+  revoked: 'প্রত্যাহারকৃত',
+  expired: 'মেয়াদোত্তীর্ণ',
+};
+
+const PURPOSE_BN: Record<string, string> = {
+  'ETH-WAGE-VERIFY': 'সঠিক মজুরি প্রদান যাচাই',
+  'MACH-SAFETY-CHECK': 'মেশিনের নিরাপত্তা যাচাই',
+  'REACH-COMPLIANCE': 'কেমিক্যাল ও ZDHC বিধি যাচাই',
+  'CERT-SAFETY-AUDIT': 'নিরাপত্তা ও সনদপত্র অডিট',
+  'PROD-CAPACITY-VERIFY': 'উৎপাদন ও সাব-কন্ট্রাক্টিং যাচাই',
+  'ESG-LEED-VERIFY': 'LEED ও পরিবেশগত তথ্য যাচাই',
+};
+
+/** One committed document: its contents preview, ledger history, proofs, AI triage, and grants. */
 export default function RecordDetail() {
   const { id = '' } = useParams();
   const { role } = useSession();
+  const { lang, tr } = useLang();
   const fieldLabel = useFieldLabel();
   const main = useApi(
     () => Promise.all([api.record(id), api.grants()]) as Promise<[Detail, Grant[]]>,
     [id],
   );
-  // Asked separately so a role without the capability loses one panel rather
-  // than the whole page.
   const witness = useApi(() => api.witnessRequirement(id), [id]);
   const anchored = useApi(() => api.verifyRecord(id), [id]);
-  // Held by the page rather than by the sign-off panel, because two panels read
-  // it: the panel you sign in, and the count beside the witness attestations
-  // further down. Signing reloads this one query and both move together.
   const reviews = useApi(() => api.recordReviews(id), [id]);
+
+  const purposeText = (code: string) =>
+    lang === 'bn' ? (PURPOSE_BN[code] ?? purposeLabel(code)) : purposeLabel(code);
 
   return (
     <div className="rec">
-      {/* The factory has a record list to go back to; everybody else goes to
-          their own workspace. Sending an auditor or a regulator to the buyer's
-          portal is the same bug as the one on /verify, one page over. */}
       <Link
         to={role?.id === 'factory' ? '/factory/records' : role?.landing ?? '/'}
         className="rec__back"
       >
-        <ArrowLeft size={14} /> Back
+        <ArrowLeft size={14} /> {tr('Back', 'ফিরে যান')}
       </Link>
 
-      <Result query={main} pendingLabel="Loading the document">
+      <Result query={main} pendingLabel={tr('Loading the document', 'নথি লোড হচ্ছে')}>
         {([detail, allGrants]) => {
           const b = detail.record;
           const grants = allGrants.filter((g) => g.record_id === b.record_id);
           const labelOf = (field: string) => fieldLabel(b.record_type, field);
+          const witnessedUnderRound = (
+            b as LedgerRecord & { witnessed_under_round?: string | null }
+          ).witnessed_under_round ?? null;
 
           return (
             <>
@@ -62,38 +78,39 @@ export default function RecordDetail() {
                   <p className="stamp-type rec__eyebrow">
                     {b.site}<Tech> · {b.record_id}</Tech>
                   </p>
-                  <h1>{recordLabel(b.record_type)}</h1>
+                  <h1>{recordLabelLocalized(b.record_type, lang)}</h1>
                   <p className="lead rec__lede">
                     {period(b.period)} · {shortMsp(b.owner_msp)}
                   </p>
                 </div>
                 <Seal tone={b.status === 'committed' ? 'sealed' : 'inert'}>
-                  {b.status === 'committed' ? 'Published' : 'Corrected'}
+                  {b.status === 'committed'
+                    ? tr('Published', 'প্রকাশিত')
+                    : tr('Corrected', 'সংশোধিত')}
                 </Seal>
               </header>
 
               <div className="rec__figures">
-                <Fig n={commas(b.row_count)} l="rows in the file" />
-                <Fig n={longDate(b.committed_at)} l="published on" />
-                <Tech><Fig n={b.schema_version} l="schema" /></Tech>
+                <Fig n={commas(b.row_count)} l={tr('rows in the file', 'ফাইলের মোট সারি')} />
+                <Fig n={longDate(b.committed_at)} l={tr('published on', 'প্রকাশের তারিখ')} />
+                <Tech><Fig n={b.schema_version} l={tr('schema', 'স্কিমা')} /></Tech>
               </div>
 
               <div className="rec__body">
                 <section>
-                  {/* Ahead of the history, because "what is this document?" is
-                      the question a reader arrives with, and the page used to
-                      answer every question except that one. */}
                   <DocumentCheck recordId={b.record_id} reviews={reviews} />
 
-                  <h2 className="rec__h2 rec__h2--spaced">History</h2>
+                  <h2 className="rec__h2 rec__h2--spaced">{tr('History', 'ইতিহাস')}</h2>
                   <ol className="tl">
                     <li className="tl__item">
                       <span className="tl__dot" />
                       <div>
-                        <p className="tl__what">Published to the ledger</p>
+                        <p className="tl__what">
+                          {tr('Published to the ledger', 'লেজারে প্রকাশিত হয়েছে')}
+                        </p>
                         <p className="small tl__when">
-                          {dateTime(b.committed_at)} · {commas(b.row_count)} rows
-                          <Tech> · published by {b.committed_by}</Tech>
+                          {dateTime(b.committed_at)} · {commas(b.row_count)} {tr('rows', 'সারি')}
+                          <Tech> · {tr('published by', 'প্রকাশক')} {b.committed_by}</Tech>
                         </p>
                         <Tech><HashChip value={b.merkle_root} /></Tech>
                       </div>
@@ -104,13 +121,23 @@ export default function RecordDetail() {
                         <span className={`tl__dot ${g.status === 'revoked' ? 'is-bad' : ''}`} />
                         <div>
                           <p className="tl__what">
-                            {g.status === 'revoked' ? 'Permission withdrawn from' : 'Permission given to'}{' '}
-                            {shortMsp(g.requester_msp)}
+                            {g.status === 'revoked'
+                              ? tr(
+                                `Permission withdrawn from ${shortMsp(g.requester_msp)}`,
+                                `${shortMsp(g.requester_msp)} থেকে অনুমতি প্রত্যাহার করা হয়েছে`,
+                              )
+                              : tr(
+                                `Permission given to ${shortMsp(g.requester_msp)}`,
+                                `${shortMsp(g.requester_msp)}-কে অনুমতি দেওয়া হয়েছে`,
+                              )}
                           </p>
                           <p className="small tl__when">
                             {g.status === 'revoked'
                               ? g.revoked_reason
-                              : `${purposeLabel(g.purpose_code)} · one column, until ${longDate(g.expires_at)}`}
+                              : tr(
+                                `${purposeText(g.purpose_code)} · one column, until ${longDate(g.expires_at)}`,
+                                `${purposeText(g.purpose_code)} · একটি কলাম, মেয়াদ ${longDate(g.expires_at)} পর্যন্ত`,
+                              )}
                           </p>
                         </div>
                       </li>
@@ -121,15 +148,18 @@ export default function RecordDetail() {
                         <span className={`tl__dot ${r.result === 'match' ? 'is-ok' : 'is-bad'}`} />
                         <div>
                           <p className="tl__what">
-                            {r.result === 'match' ? 'Checked and matched' : 'Check failed'}
+                            {r.result === 'match'
+                              ? tr('Checked and matched', 'যাচাইকৃত ও মিলে গেছে')
+                              : tr('Check failed', 'যাচাই ব্যর্থ হয়েছে')}
                           </p>
                           <p className="small tl__when">
-                            {dateTime(r.verified_at)} · {shortMsp(r.verifier_msp)} checked{' '}
-                            <strong>{labelOf(r.field_name)}</strong> against the published
-                            fingerprint
+                            {dateTime(r.verified_at)} · {shortMsp(r.verifier_msp)}{' '}
+                            {tr('checked', 'যাচাই করেছে')}{' '}
+                            <strong>{labelOf(r.field_name)}</strong>{' '}
+                            {tr('against the published fingerprint', 'প্রকাশিত ফিঙ্গারপ্রিন্টের সাথে')}
                           </p>
                           <Link to={`/verify/${encodeURIComponent(r.receipt_id)}`} className="tl__link">
-                            See the receipt
+                            {tr('See the receipt', 'রসিদ দেখুন')}
                           </Link>
                         </div>
                       </li>
@@ -139,59 +169,91 @@ export default function RecordDetail() {
                       <li className="tl__item">
                         <span className="tl__dot is-bad" />
                         <div>
-                          <p className="tl__what">Replaced by a newer version</p>
-                          <p className="small tl__when">This version stays on the ledger.</p>
+                          <p className="tl__what">
+                            {tr('Replaced by a newer version', 'নতুন সংস্করণ দ্বারা প্রতিস্থাপিত')}
+                          </p>
+                          <p className="small tl__when">
+                            {tr(
+                              'This version stays on the ledger for audit traceability.',
+                              'অডিট প্রমাণের জন্য এই সংস্করণটি লেজারে স্থায়ী থাকে।',
+                            )}
+                          </p>
                         </div>
                       </li>
                     )}
                   </ol>
 
-                  <h2 className="rec__h2 rec__h2--spaced">Counter-signed</h2>
-                  <Result query={witness} pendingLabel="Loading">
+                  <h2 className="rec__h2 rec__h2--spaced">
+                    {tr('Counter-signed', 'কাউন্টার-স্বাক্ষর')}
+                  </h2>
+                  <Result query={witness} pendingLabel={tr('Loading', 'লোড হচ্ছে')}>
                     {(req) => (
                       <WitnessPanel
                         req={req}
                         reviewCount={reviews.data?.reviews.length ?? 0}
+                        witnessedUnderRound={witnessedUnderRound}
                       />
                     )}
                   </Result>
 
-                  <h2 className="rec__h2 rec__h2--spaced">Has it been tampered with?</h2>
-                  <Result query={anchored} pendingLabel="Running the checks">
+                  <h2 className="rec__h2 rec__h2--spaced">
+                    {tr('Has it been tampered with?', 'নথিটি কি বিকৃত করা হয়েছে?')}
+                  </h2>
+                  <Result query={anchored} pendingLabel={tr('Running the checks', 'যাচাই চলছে')}>
                     {(result) => <ThreeChecks result={result} />}
                   </Result>
 
-                  <h2 className="rec__h2 rec__h2--spaced">AI model score</h2>
-                  <p className="small rec__note">A guess, not proof. The checks above are the proof.</p>
+                  <h2 className="rec__h2 rec__h2--spaced">
+                    {tr('AI model score', 'AI মডেল ট্রায়াজ স্কোর')}
+                  </h2>
+                  <p className="small rec__note">
+                    {tr(
+                      'Triage estimate, not proof. The cryptographic checks above are the proof.',
+                      'এটি কেবল প্রাথমিক অনুমান, প্রমাণ নয়। উপরের ক্রিপ্টোগ্রাফিক যাচাই-ই চূড়ান্ত প্রমাণ।',
+                    )}
+                  </p>
                   <Screening recordId={b.record_id} />
 
-                  {/* Already one switch away, in the sidebar. A second, local
-                      "Technical detail" made the reader learn two controls for
-                      one idea. */}
                   <Tech>
-                  <Disclosure summary="Technical detail">
-                    <LedgerRow label="Record id"><span className="mono">{b.record_id}</span></LedgerRow>
-                    <LedgerRow label="Merkle root"><HashChip value={b.merkle_root} /></LedgerRow>
-                    <LedgerRow label="Bucket"><span className="mono">{b.bucket}</span></LedgerRow>
-                    <LedgerRow label="Channel"><span className="mono">documents-apex-primark</span></LedgerRow>
-                    <LedgerRow label="Chaincode"><span className="mono">doccustody</span></LedgerRow>
-                    <LedgerRow label="Endorsement policy">
-                      AND(ApexTextileMSP, BVCertificationMSP)
-                    </LedgerRow>
-                    <LedgerRow label="Salt policy">
-                      Per-row, released only with a proof
-                    </LedgerRow>
-                    <LedgerRow label="Storage">
-                      Off the chain. The API never serves a document body.
-                    </LedgerRow>
-                  </Disclosure>
+                    <Disclosure summary={tr('Technical detail', 'কারিগরি বিবরণ')}>
+                      <LedgerRow label={tr('Record id', 'রেকর্ড আইডি')}>
+                        <span className="mono">{b.record_id}</span>
+                      </LedgerRow>
+                      <LedgerRow label={tr('Merkle root', 'মার্কেল রুট')}>
+                        <HashChip value={b.merkle_root} />
+                      </LedgerRow>
+                      <LedgerRow label={tr('Bucket', 'মাসিক বাকেট')}>
+                        <span className="mono">{b.bucket}</span>
+                      </LedgerRow>
+                      <LedgerRow label={tr('Channel', 'চ্যানেল')}>
+                        <span className="mono">documents-apex-primark</span>
+                      </LedgerRow>
+                      <LedgerRow label={tr('Chaincode', 'চেইনকোড')}>
+                        <span className="mono">doccustody</span>
+                      </LedgerRow>
+                      <LedgerRow label={tr('Endorsement policy', 'অনুমোদন নীতি')}>
+                        AND({b.owner_msp}, BVCertificationMSP)
+                      </LedgerRow>
+                      <LedgerRow label={tr('Salt policy', 'সল্ট নীতি')}>
+                        {tr(
+                          '128-bit per-row salt, released only with a scoped proof',
+                          'প্রতি সারিতে ১২৮-বিট সল্ট, কেবল অনুমোদিত প্রমাণে প্রকাশিত',
+                        )}
+                      </LedgerRow>
+                      <LedgerRow label={tr('Storage', 'সংরক্ষণ')}>
+                        {tr(
+                          'Off-chain encrypted factory vault. The ledger stores roots only.',
+                          'অফ-চেইন এনক্রিপ্টেড ফ্যাক্টরি ভল্ট। লেজারে কেবল রুট হ্যাশ থাকে।',
+                        )}
+                      </LedgerRow>
+                    </Disclosure>
                   </Tech>
                 </section>
 
                 <aside>
-                  <h2 className="rec__h2">Who can see this</h2>
+                  <h2 className="rec__h2">{tr('Who can see this', 'কারা এটি দেখতে পারে')}</h2>
                   {grants.length === 0 ? (
-                    <p className="small rec__none">Nobody yet.</p>
+                    <p className="small rec__none">{tr('Nobody yet.', 'এখনও কাউকে অনুমতি দেওয়া হয়নি।')}</p>
                   ) : (
                     <ul className="grants">
                       {grants.map((g) => (
@@ -205,7 +267,12 @@ export default function RecordDetail() {
                       ))}
                     </ul>
                   )}
-                  <p className="small rec__note">Each permission covers one column.</p>
+                  <p className="small rec__note">
+                    {tr(
+                      'Each permission covers exactly one column.',
+                      'প্রতিটি অনুমতি কেবল একটি নির্দিষ্ট কলামের জন্য প্রযোজ্য।',
+                    )}
+                  </p>
                 </aside>
               </div>
             </>
@@ -216,16 +283,7 @@ export default function RecordDetail() {
   );
 }
 
-/**
- * One grant, and the one irreversible thing this page can do to it.
- *
- * Revoking used to be a single unguarded click that wrote the fixed string
- * "Revoked by the record owner from the record view" — which records the screen
- * the button was on rather than why access was ended. That string goes onto the
- * ledger permanently, under the identity that pressed it, and is shown to the
- * organisation whose access it ends. So it asks, and it asks before rather than
- * after.
- */
+/** One grant entry with guarded permanent revocation requiring a recorded reason. */
 function GrantRow({
   grant, label, canRevoke, onChange,
 }: {
@@ -234,10 +292,18 @@ function GrantRow({
   canRevoke: boolean;
   onChange: () => void;
 }) {
+  const { lang, tr } = useLang();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const purposeText = lang === 'bn'
+    ? (PURPOSE_BN[grant.purpose_code] ?? purposeLabel(grant.purpose_code))
+    : purposeLabel(grant.purpose_code);
+  const statusText = lang === 'bn'
+    ? (PERM_STATUS_BN[grant.status] ?? permissionStatus(grant.status))
+    : permissionStatus(grant.status);
 
   const revoke = async () => {
     setBusy(true);
@@ -248,7 +314,11 @@ function GrantRow({
       setReason('');
       onChange();
     } catch (err) {
-      setFailure(err instanceof ApiError ? err : new ApiError(0, 'the revocation failed'));
+      setFailure(
+        err instanceof ApiError
+          ? err
+          : new ApiError(0, tr('The revocation failed.', 'অনুমতি প্রত্যাহার ব্যর্থ হয়েছে।')),
+      );
     } finally {
       setBusy(false);
     }
@@ -265,12 +335,12 @@ function GrantRow({
                 : grant.status === 'revoked' ? 'broken' : 'inert'
           }
         >
-          {permissionStatus(grant.status)}
+          {statusText}
         </Seal>
       </div>
       <p className="grant__field">{label}</p>
       <p className="small grant__meta">
-        {purposeLabel(grant.purpose_code)} · until {longDate(grant.expires_at)}
+        {purposeText} · {tr('until', 'মেয়াদ')} {longDate(grant.expires_at)}
       </p>
       {grant.revoked_reason && <p className="small grant__meta">{grant.revoked_reason}</p>}
       {failure && <Failed error={failure} />}
@@ -278,13 +348,21 @@ function GrantRow({
         <div className="grant__ask">
           <input
             className="input"
-            placeholder="Why is this being withdrawn?"
+            placeholder={tr('Why is this being withdrawn?', 'কেন অনুমতি প্রত্যাহার করছেন?')}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             autoFocus
           />
           <p className="small grant__asknote">
-            This is permanent. You can give a new permission later.
+            {reason.trim().length < 4
+              ? tr(
+                'Enter at least 4 characters. This reason is written permanently to the ledger.',
+                'কমপক্ষে ৪ অক্ষরের কারণ লিখুন। এটি লেজারে স্থায়ীভাবে সংরক্ষিত হবে।',
+              )
+              : tr(
+                'Permanent on the ledger. You can issue a new permission later.',
+                'এটি লেজারে স্থায়ী থাকবে। পরবর্তীতে চাইলে নতুন অনুমতি দেওয়া যাবে।',
+              )}
           </p>
           <div className="grant__askrow">
             <button
@@ -293,14 +371,20 @@ function GrantRow({
               onClick={() => void revoke()}
               disabled={busy || reason.trim().length < 4}
             >
-              {busy ? 'Withdrawing…' : 'Withdraw, permanently'}
+              {busy
+                ? tr('Withdrawing...', 'প্রত্যাহার হচ্ছে...')
+                : tr('Withdraw, permanently', 'স্থায়ীভাবে প্রত্যাহার করুন')}
             </button>
             <button
               type="button"
               className="btn btn--ghost btn--sm"
-              onClick={() => { setAsking(false); setReason(''); }}
+              onClick={() => {
+                setAsking(false);
+                setReason('');
+                setFailure(null);
+              }}
             >
-              Cancel
+              {tr('Cancel', 'বাতিল')}
             </button>
           </div>
         </div>
@@ -308,9 +392,12 @@ function GrantRow({
         <button
           type="button"
           className="btn btn--danger btn--sm grant__revoke"
-          onClick={() => setAsking(true)}
+          onClick={() => {
+            setFailure(null);
+            setAsking(true);
+          }}
         >
-          Withdraw access
+          {tr('Withdraw access', 'অনুমতি প্রত্যাহার করুন')}
         </button>
       ))}
     </li>

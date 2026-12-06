@@ -2,31 +2,17 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
-  api, recordLabel,
+  api,
   type Grant, type LedgerRecord, type Org, type Proposal,
 } from '../lib/api';
 import { commas, period } from '../lib/format';
+import { recordLabelLocalized, useLang, type Lang } from '../lib/i18n';
 import { useApi } from '../lib/useApi';
 import { useReducedMotion } from '../lib/useMotionPref';
 import { Result } from './states';
 import { Tech } from './Tech';
 import { Modal, ModalHead, Seal } from './ui';
 import './mesh.css';
-
-/**
- * The network, from above.
- *
- * The consortium administrator is the only role that sees every organisation at
- * once, so this is the one view in the product that is a graph rather than a
- * list. BGMEA sits at the centre because it is the only member on every channel;
- * everyone else is placed by kind, and the edges are the channels they actually
- * share.
- *
- * Selecting a node opens its record as a short sequence of blocks, advanced one
- * at a time. That form suits the content: a member's standing is a handful of
- * discrete facts, not a page of prose, and reading them in order is how you
- * would be briefed on a counterparty.
- */
 
 interface Node extends Org {
   x: number;
@@ -36,7 +22,16 @@ interface Node extends Org {
 
 const KIND_ORDER = ['factory', 'buyer', 'auditor', 'regulator'] as const;
 
+const KIND_LABEL_BN: Record<Org['kind'], string> = {
+  factory: 'কারখানা',
+  buyer: 'ক্রেতা ব্র্যান্ড',
+  auditor: 'অডিটর',
+  regulator: 'নিয়ন্ত্রক',
+  consortium: 'কনসোর্টিয়াম',
+};
+
 function layout(orgs: Org[]): Node[] {
+  if (orgs.length === 0) return [];
   const centre = orgs.find((o) => o.kind === 'consortium') ?? orgs[0];
   const outer = orgs.filter((o) => o !== centre).sort(
     (a, b) =>
@@ -46,8 +41,7 @@ function layout(orgs: Org[]): Node[] {
 
   const nodes: Node[] = [{ ...centre, x: 50, y: 50, ring: 0 }];
   outer.forEach((o, i) => {
-    // Start at the top and go clockwise, so the reading order matches the legend.
-    const angle = (i / outer.length) * Math.PI * 2 - Math.PI / 2;
+    const angle = (i / Math.max(1, outer.length)) * Math.PI * 2 - Math.PI / 2;
     nodes.push({
       ...o,
       x: 50 + Math.cos(angle) * 33,
@@ -58,16 +52,13 @@ function layout(orgs: Org[]): Node[] {
   return nodes;
 }
 
-/**
- * What a member is doing on the network, as a handful of discrete facts.
- *
- * Counted from the ledger the caller can see. A consortium administrator sees
- * the channel, so these totals are the channel's; they are not a claim about
- * what exists beyond it, and the last block says so rather than letting a reader
- * assume the number is universal.
- */
 function storyFor(
-  org: Org, records: LedgerRecord[], grants: Grant[], motions: Proposal[],
+  org: Org,
+  records: LedgerRecord[],
+  grants: Grant[],
+  motions: Proposal[],
+  lang: Lang,
+  tr: (en: string, bn: string) => string,
 ) {
   const owned = records.filter((b) => b.owner_msp === org.msp_id);
   const asRequester = grants.filter((g) => g.requester_msp === org.msp_id);
@@ -75,20 +66,26 @@ function storyFor(
 
   return [
     {
-      label: 'Standing',
+      label: tr('Standing', 'সদস্য অবস্থান'),
       body: (
         <>
           <p className="story__lede">
-            {org.name} is a {org.kind_label.toLowerCase()} on the network.
+            {tr(
+              `${org.name} participates as a ${org.kind_label.toLowerCase()} on the network.`,
+              `${org.name} এই নেটওয়ার্কে ${KIND_LABEL_BN[org.kind]} হিসেবে যুক্ত আছে।`,
+            )}
           </p>
           <div className="story__rows">
-            <Row k="Country" v={org.country} />
-            <Row k="Status" v={<Seal tone="sealed">in good standing</Seal>} />
+            <Row k={tr('Country', 'দেশ')} v={org.country} />
+            <Row
+              k={tr('Status', 'অবস্থা')}
+              v={<Seal tone="sealed">{tr('in good standing', 'সক্রিয় সদস্য')}</Seal>}
+            />
             <Tech>
-              <Row k="Network identity" v={<span className="mono">{org.msp_id}</span>} />
+              <Row k={tr('Network identity', 'নেটওয়ার্ক আইডি')} v={<span className="mono">{org.msp_id}</span>} />
               <Row
-                k="Channels"
-                v={<span className="mono">{org.channels.join(', ') || 'none'}</span>}
+                k={tr('Channels', 'চ্যানেল')}
+                v={<span className="mono">{org.channels.join(', ') || tr('none', 'নেই')}</span>}
               />
             </Tech>
           </div>
@@ -96,20 +93,24 @@ function storyFor(
       ),
     },
     {
-      label: org.kind === 'factory' ? 'Documents filed' : 'Permissions',
+      label: org.kind === 'factory'
+        ? tr('Documents filed', 'জমাকৃত নথি')
+        : tr('Permissions', 'অনুমতিসমূহ'),
       body:
         org.kind === 'factory' ? (
           owned.length ? (
             <>
               <p className="story__lede">
-                {commas(owned.length)} document{owned.length === 1 ? '' : 's'} filed,{' '}
-                {commas(owned.reduce((a, b) => a + b.row_count, 0))} rows in total.
+                {tr(
+                  `${commas(owned.length)} document${owned.length === 1 ? '' : 's'} filed, ${commas(owned.reduce((a, b) => a + b.row_count, 0))} rows total.`,
+                  `মোট ${commas(owned.length)}টি নথি প্রকাশিত (${commas(owned.reduce((a, b) => a + b.row_count, 0))}টি সারি)।`,
+                )}
               </p>
               <div className="story__rows">
                 {owned.slice(0, 4).map((b) => (
                   <Row
                     key={b.record_id}
-                    k={recordLabel(b.record_type)}
+                    k={recordLabelLocalized(b.record_type, lang)}
                     v={<span className="small">{period(b.period)}</span>}
                   />
                 ))}
@@ -117,15 +118,18 @@ function storyFor(
             </>
           ) : (
             <p className="story__lede">
-              Nothing filed yet.
+              {tr('No documents filed yet.', 'এখনও কোনো নথি প্রকাশিত হয়নি।')}
             </p>
           )
         ) : (
           <>
             <p className="story__lede">
               {asRequester.length
-                ? `Holds ${commas(asRequester.length)} permission${asRequester.length === 1 ? '' : 's'}. Each one opens one column.`
-                : 'Holds no permissions. This member only watches.'}
+                ? tr(
+                  `Holds ${commas(asRequester.length)} permission${asRequester.length === 1 ? '' : 's'}. Each grant opens a single column.`,
+                  `${commas(asRequester.length)}টি ফিল্ড অনুমতি রয়েছে। প্রতিটি অনুমতি একটি মাত্র কলাম দেখায়।`,
+                )
+                : tr('Holds no document permissions. Observer role only.', 'কোনো নথি অনুমতি নেই। কেবল পর্যবেক্ষক ভূমিকা।')}
             </p>
             <div className="story__rows">
               {asRequester.slice(0, 4).map((g) => (
@@ -136,13 +140,16 @@ function storyFor(
         ),
     },
     {
-      label: 'Votes',
+      label: tr('Votes', 'ভোট ও সম্মতি'),
       body: (
         <>
           <p className="story__lede">
             {endorsed.length
-              ? `Has agreed to ${endorsed.length} proposal${endorsed.length === 1 ? '' : 's'}.`
-              : 'Has not voted on anything recently.'}
+              ? tr(
+                `Endorsed ${endorsed.length} proposal${endorsed.length === 1 ? '' : 's'}.`,
+                `${endorsed.length}টি প্রস্তাবে সম্মতি দিয়েছে।`,
+              )
+              : tr('No governance votes recorded recently.', 'সাম্প্রতিক কোনো ভোটে অংশ নেয়নি।')}
           </p>
           <div className="story__rows">
             {endorsed.map((m) => (
@@ -169,13 +176,14 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 export function ConsortiumMesh() {
+  const { tr } = useLang();
   const world = useApi(
     () => Promise.all([api.orgs(), api.records(), api.grants(), api.proposals()]) as
       Promise<[Org[], LedgerRecord[], Grant[], Proposal[]]>,
     [],
   );
   return (
-    <Result query={world} pendingLabel="Reading the network">
+    <Result query={world} pendingLabel={tr('Loading network topology', 'নেটওয়ার্ক মানচিত্র লোড হচ্ছে')}>
       {([orgs, records, grants, motions]) => (
         <Mesh orgs={orgs} records={records} grants={grants} motions={motions} />
       )}
@@ -191,20 +199,36 @@ function Mesh({
   grants: Grant[];
   motions: Proposal[];
 }) {
+  const { lang, tr } = useLang();
   const nodes = useMemo(() => layout(orgs), [orgs]);
   const [open, setOpen] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const reduced = useReducedMotion();
 
+  if (nodes.length === 0) return null;
+
   const selected = nodes.find((n) => n.msp_id === open) ?? null;
   const centre = nodes[0];
+  const docFactory =
+    nodes.find((n) => n.msp_id === 'ApexTextileMSP')
+    ?? nodes.find((n) => n.kind === 'factory' && n.on_document_channel);
+  const docBuyer =
+    nodes.find((n) => n.msp_id === 'PrimarkSourcingMSP')
+    ?? nodes.find((n) => n.kind === 'buyer' && n.on_document_channel);
 
   return (
     <div className="mesh">
       <div className="mesh__stage">
-        <svg className="mesh__svg" viewBox="0 0 100 100" role="img"
-          aria-label="Consortium network. Seven organisations connected by shared channels.">
-          {/* Concentric guides — the network has a shape, and it is not accidental. */}
+        <svg
+          className="mesh__svg"
+          viewBox="0 0 100 100"
+          role="img"
+          aria-label={tr(
+            `Consortium network. ${nodes.length} organisations connected by shared channels.`,
+            `কনসোর্টিয়াম নেটওয়ার্ক। ${nodes.length}টি সংস্থা যৌথ চ্যানেলে সংযুক্ত।`,
+          )}
+        >
+          {/* Concentric topology guides */}
           <circle cx="50" cy="50" r="33" className="mesh__guide" />
           <circle cx="50" cy="50" r="16.5" className="mesh__guide mesh__guide--faint" />
 
@@ -219,14 +243,15 @@ function Mesh({
             );
           })}
 
-          {/* The document channel: a direct link between the factory and its buyer. */}
-          <line
-            x1={nodes.find((n) => n.msp_id === 'ApexTextileMSP')!.x}
-            y1={nodes.find((n) => n.msp_id === 'ApexTextileMSP')!.y}
-            x2={nodes.find((n) => n.msp_id === 'PrimarkSourcingMSP')!.x}
-            y2={nodes.find((n) => n.msp_id === 'PrimarkSourcingMSP')!.y}
-            className="mesh__edge mesh__edge--doc"
-          />
+          {docFactory && docBuyer && (
+            <line
+              x1={docFactory.x}
+              y1={docFactory.y}
+              x2={docBuyer.x}
+              y2={docBuyer.y}
+              className="mesh__edge mesh__edge--doc"
+            />
+          )}
 
           {nodes.map((n) => {
             const lit = hover === n.msp_id || open === n.msp_id;
@@ -243,11 +268,9 @@ function Mesh({
                 }}
                 tabIndex={0}
                 role="button"
-                aria-label={`${n.name}, ${n.kind}. Open record.`}
+                aria-label={`${n.name}, ${n.kind}. ${tr('Open member profile.', 'সদস্যের বিবরণ দেখুন।')}`}
               >
                 {!reduced && n.ring === 0 && <circle r="7.5" className="mesh__pulse" />}
-                {/* A 4.6-unit disc is a 34px target at this viewBox; the hit
-                    area is widened so a thumb can land on it. */}
                 <circle r="9" className="mesh__hit" />
                 <circle r={n.ring === 0 ? 6 : 4.6} className="mesh__disc" />
                 <text y={n.ring === 0 ? 0.9 : 0.8} className="mesh__initials">
@@ -263,14 +286,19 @@ function Mesh({
       </div>
 
       <div className="mesh__side">
-        <p className="stamp-type mesh__sidehead">The network from above</p>
+        <p className="stamp-type mesh__sidehead">
+          {tr('Consortium topology', 'নেটওয়ার্ক মানচিত্র')}
+        </p>
         <p className="small mesh__note">
-          Select a member to see what it does on the network.
+          {tr(
+            'Select any organisation to inspect its channel scope, records, and votes.',
+            'যেকোনো সংস্থা নির্বাচন করে তার চ্যানেল, নথি ও ভোটের বিবরণ দেখুন।',
+          )}
         </p>
         <ul className="mesh__legend">
           {(['factory', 'buyer', 'auditor', 'regulator', 'consortium'] as const).map((k) => (
             <li key={k}>
-              <span className={`swatch swatch--${k}`} /> {k}
+              <span className={`swatch swatch--${k}`} /> {lang === 'bn' ? KIND_LABEL_BN[k] : k}
             </li>
           ))}
         </ul>
@@ -305,7 +333,6 @@ function Mesh({
   );
 }
 
-/* ------------------------------------------------------------- the story --- */
 function OrgStory({
   org, records, grants, motions, onClose,
 }: {
@@ -315,9 +342,10 @@ function OrgStory({
   motions: Proposal[];
   onClose: () => void;
 }) {
+  const { lang, tr } = useLang();
   const blocks = useMemo(
-    () => storyFor(org, records, grants, motions),
-    [org, records, grants, motions],
+    () => storyFor(org, records, grants, motions, lang, tr),
+    [org, records, grants, motions, lang, tr],
   );
   const [i, setI] = useState(0);
 
@@ -329,8 +357,6 @@ function OrgStory({
 
   useEffect(() => setI(0), [org.msp_id]);
 
-  // Advancing is the primary gesture, so it must work from the keyboard too.
-  // Escape, Tab and the scroll lock belong to Modal.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') next();
@@ -343,8 +369,7 @@ function OrgStory({
   const block = blocks[i];
 
   return (
-    <Modal label={`${org.name} record`} onClose={onClose}>
-      {/* Segmented progress: which block of how many. */}
+    <Modal label={`${org.name} ${tr('record', 'বিবরণ')}`} onClose={onClose}>
       <div className="story__ticks">
         {blocks.map((b, n) => (
           <button
@@ -352,13 +377,13 @@ function OrgStory({
             type="button"
             className={`story__tick ${n <= i ? 'is-done' : ''}`}
             onClick={() => setI(n)}
-            aria-label={`Block ${n + 1}: ${b.label}`}
+            aria-label={`${tr('Step', 'ধাপ')} ${n + 1}: ${b.label}`}
           />
         ))}
       </div>
 
       <ModalHead
-        eyebrow={`${org.kind_label} · ${org.country}`}
+        eyebrow={`${lang === 'bn' ? KIND_LABEL_BN[org.kind] : org.kind_label} · ${org.country}`}
         title={org.name}
         onClose={onClose}
       />
@@ -375,7 +400,7 @@ function OrgStory({
           onClick={prev}
           disabled={i === 0}
         >
-          <ChevronLeft size={14} /> Back
+          <ChevronLeft size={14} /> {tr('Back', 'পেছনে')}
         </button>
         <span className="mono story__count">{i + 1} / {blocks.length}</span>
         <button
@@ -383,9 +408,12 @@ function OrgStory({
           className="btn btn--primary btn--sm"
           onClick={i + 1 < blocks.length ? next : onClose}
         >
-          {i + 1 < blocks.length ? <>Next <ChevronRight size={14} /></> : 'Done'}
+          {i + 1 < blocks.length
+            ? <>{tr('Next', 'পরবর্তী')} <ChevronRight size={14} /></>
+            : tr('Done', 'সম্পন্ন')}
         </button>
       </footer>
     </Modal>
   );
 }
+

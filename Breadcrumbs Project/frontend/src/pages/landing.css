@@ -50,7 +50,8 @@
 .lhead__link:hover { color: var(--raw-cotton); }
 
 @media (max-width: 560px) {
-  .lhead__in { height: 60px; }
+  .lhead__in { height: 60px; gap: var(--s3); }
+  .lhead__nav { gap: var(--s3); }
   .lhead__link { display: none; }
 }
 
@@ -572,7 +573,7 @@
 
 @media (max-width: 767px) {
   /* On a phone the copy occupies the whole width, so the cloth cannot sit
-     beside it — it sits behind, quieter, and the scrim is stronger. Legibility
+     beside it: it sits behind, quieter, and the scrim is stronger. Legibility
      wins over decoration every time. */
   .woven-still {
     opacity: 0.4;
@@ -611,7 +612,7 @@
   .chained-still { opacity: 1; }
   .unwind-veil { display: none; }
   /* On a phone the copy runs the full width, so the cloth cannot sit beside
-     it — it sits behind, and far enough back that a trace line cannot land
+     it: it sits behind, and far enough back that a trace line cannot land
      across a sentence. Legibility beats decoration every time. */
   .weave-vignette {
     background:
@@ -732,8 +733,8 @@
 }
 
 /* Named for this section rather than for what it holds. `.roles` and `.role`
-   are the sign-in screen's classes, and every stylesheet in this app is global
-   — so these rules were reaching across and laying that screen's numbered list
+   are the sign-in screen's classes, and every stylesheet in this app is global,
+   so these rules were reaching across and laying that screen's numbered list
    out as a wrapped grid of cards, three across and two below. */
 .whouses {
   list-style: none;

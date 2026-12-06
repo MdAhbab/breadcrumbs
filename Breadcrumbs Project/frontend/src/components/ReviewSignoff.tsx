@@ -6,6 +6,7 @@ import {
   type RecordReviews, type ReviewConfirmation, type ReviewOutcome,
 } from '../lib/api';
 import { commas, dateTime, longDate } from '../lib/format';
+import { useLang, type Lang } from '../lib/i18n';
 import { useApi, type Query } from '../lib/useApi';
 import { Failed, Result } from './states';
 import { Tech } from './Tech';
@@ -13,52 +14,33 @@ import { Seal } from './ui';
 import './review.css';
 
 /**
- * Counter-signing one document, and the confirmation that comes out of it.
- *
- * An auditor could sign a batch attestation covering everything it checked that
- * day and naming no document at all, and a buyer could sign nothing whatever.
- * So the one question anybody actually asks about a particular register —
- * has somebody independent looked at this one, and who — had no answer in the
- * product, only a claim spread thinly across a batch.
- *
- * Signing here mints an individual confirmation: its own reference, the name of
- * the person signing, what they concluded, and the verification receipts on the
- * ledger that it rests on. It is a document in its own right, which is the
- * point — it can be handed to somebody who cannot open the register itself and
- * still be followed back to the chain.
- *
- * It is minted once per reviewer. A second confirmation of the same document
- * from the same organisation is the same claim with a later date on it, and the
- * API refuses one; a different reviewer gets their own, because two independent
- * reviewers agreeing is a fact worth being able to show.
- *
- * The name on the form is the one the API resolved from the token, not the one
- * this browser happens to be holding. A signature panel showing a name the
- * server would not write is making a promise it does not keep.
+ * Per-document review confirmation panel. Signs once per organisation and
+ * cites the ledger verification receipts produced on this document.
  */
-export function ReviewSignoff({ recordId }: { recordId: string }) {
-  const reviews = useApi(() => api.recordReviews(recordId), [recordId]);
+export function ReviewSignoff({
+  recordId,
+  refreshSignal = 0,
+}: {
+  recordId: string;
+  refreshSignal?: number;
+}) {
+  const reviews = useApi(() => api.recordReviews(recordId), [recordId, refreshSignal]);
   return <ReviewSignoffPanel recordId={recordId} query={reviews} />;
 }
 
-/**
- * The same panel, over reviews a page above it is already holding.
- *
- * The record page shows a count of these confirmations next to the witness
- * attestations, and a count that came from a second copy of this query would go
- * stale the moment somebody signed — the panel would fill in and the count
- * beside it would still read nothing, which is the very complaint this whole
- * change is about. So the page owns one query and both panels read it.
- */
 export function ReviewSignoffPanel({
   recordId, query,
 }: {
   recordId: string;
   query: Query<RecordReviews>;
 }) {
+  const { tr } = useLang();
   return (
     <section className="rev">
-      <Result query={query} pendingLabel="Looking for a confirmation of review">
+      <Result
+        query={query}
+        pendingLabel={tr('Loading review confirmations', 'পর্যালোচনা তথ্য লোড হচ্ছে')}
+      >
         {(data: RecordReviews) => (
           <Panel data={data} recordId={recordId} onSigned={query.reload} />
         )}
@@ -79,16 +61,16 @@ export const OUTCOME_WORD: Record<ReviewOutcome, string> = {
   rejected: 'Not accepted',
 };
 
-/**
- * What "say something" means, and it is the API's rule rather than a second
- * opinion about it.
- *
- * This was a minimum of twelve characters, which is not a rule anybody would
- * state out loud: "it is good" is a complete finding and is ten characters, so
- * the button sat there disabled while the box plainly had writing in it. Words
- * are the unit a person is actually thinking in, and the count is now shown
- * while it is short rather than only implied by a button that will not press.
- */
+const OUTCOME_WORD_BN: Record<ReviewOutcome, string> = {
+  accepted: 'পর্যালোচিত ও গৃহীত',
+  qualified: 'শর্তসাপেক্ষে গৃহীত',
+  rejected: 'গৃহীত হয়নি',
+};
+
+function outcomeText(outcome: ReviewOutcome, lang: Lang): string {
+  return lang === 'bn' ? OUTCOME_WORD_BN[outcome] : OUTCOME_WORD[outcome];
+}
+
 const MINIMUM_WORDS = 3;
 
 const wordsIn = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
@@ -100,6 +82,7 @@ function Panel({
   recordId: string;
   onSigned: () => void;
 }) {
+  const { tr } = useLang();
   const [outcome, setOutcome] = useState<ReviewOutcome>('accepted');
   const [statement, setStatement] = useState('');
   const [busy, setBusy] = useState(false);
@@ -117,28 +100,35 @@ function Panel({
       setStatement('');
       onSigned();
     } catch (err) {
-      setFailure(err instanceof ApiError ? err : new ApiError(0, 'the confirmation was not written'));
-      // A refusal here is almost always "you have already confirmed this one",
-      // and the confirmation that already stands is the answer to it. Reloading
-      // puts it on screen instead of leaving the reader with a red box.
-      onSigned();
+      if (err instanceof ApiError && err.status === 409) {
+        // Already confirmed by this organisation: reload to show the standing confirmation.
+        onSigned();
+      } else {
+        setFailure(
+          err instanceof ApiError
+            ? err
+            : new ApiError(0, tr('The confirmation could not be saved.', 'পর্যালোচনা সংরক্ষণ করা যায়নি।')),
+        );
+        onSigned();
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  // The document's owner cannot confirm its own document, so it gets one line
-  // saying who has, and nothing about how signing works.
   if (!data.yours && !data.may_confirm) {
     return (
       <>
         <header className="rev__head">
           <div>
-            <h3 className="rev__title">Confirmation of review</h3>
+            <h3 className="rev__title">{tr('Confirmation of review', 'পর্যালোচনা নিশ্চিতকরণ')}</h3>
             <p className="small rev__sub">
               {others.length === 0
-                ? 'No reader has confirmed this document yet.'
-                : `Confirmed by ${others.length} reader${others.length === 1 ? '' : 's'}.`}
+                ? tr('No external reviewer has confirmed this document yet.', 'এখনও কোনো বাইরের পর্যালোচক এই নথি নিশ্চিত করেননি।')
+                : tr(
+                  `Confirmed by ${others.length} reviewer${others.length === 1 ? '' : 's'}.`,
+                  `${others.length} জন পর্যালোচক এটি নিশ্চিত করেছেন।`,
+                )}
             </p>
           </div>
         </header>
@@ -157,11 +147,17 @@ function Panel({
     <>
       <header className="rev__head">
         <div>
-          <h3 className="rev__title">Confirmation of review</h3>
+          <h3 className="rev__title">{tr('Confirmation of review', 'পর্যালোচনা নিশ্চিতকরণ')}</h3>
           <p className="small rev__sub">
             {data.yours
-              ? 'You confirmed this document. You can download the confirmation below.'
-              : 'Say what you found, and sign a confirmation of review in your name.'}
+              ? tr(
+                'You have confirmed this document. Download the standalone confirmation below.',
+                'আপনি এই নথিটি নিশ্চিত করেছেন। নিচ থেকে সনদপত্রটি ডাউনলোড করতে পারবেন।',
+              )
+              : tr(
+                'Record your conclusion and sign an individual review confirmation under your name.',
+                'আপনার সিদ্ধান্ত লিখে নিজের নামে একক পর্যালোচনা নিশ্চিতকরণ স্বাক্ষর করুন।',
+              )}
           </p>
         </div>
         {data.yours && <Seal tone={OUTCOME_TONE[data.yours.outcome]}>{data.yours.id}</Seal>}
@@ -171,47 +167,51 @@ function Panel({
         <Confirmation review={data.yours} yours />
       ) : data.may_confirm ? (
         <div className="rev__form">
-          {/* Whose signature this is, before the form rather than after it. The
-              person signing should never have to submit to find out. */}
           <p className="rev__who">
             <PenLine size={14} aria-hidden="true" />
-            Signing as <strong>{data.you.name}</strong>, {data.you.org}
+            {tr('Signing as', 'স্বাক্ষরকারী:')} <strong>{data.you.name}</strong>, {data.you.org}
             <span className="small rev__whorole"> · {data.you.label}</span>
           </p>
 
           <label className="rev__field">
-            <span className="stamp-type">What you concluded</span>
+            <span className="stamp-type">{tr('What you concluded', 'আপনার সিদ্ধান্ত')}</span>
             <select
               className="input"
               value={outcome}
               onChange={(e) => setOutcome(e.target.value as ReviewOutcome)}
             >
-              <option value="accepted">Reviewed and accepted</option>
-              <option value="qualified">Accepted, with reservations</option>
-              <option value="rejected">Not accepted</option>
+              <option value="accepted">{tr('Reviewed and accepted', 'পর্যালোচিত ও গৃহীত')}</option>
+              <option value="qualified">{tr('Accepted, with reservations', 'শর্তসাপেক্ষে গৃহীত')}</option>
+              <option value="rejected">{tr('Not accepted', 'গৃহীত হয়নি')}</option>
             </select>
           </label>
 
           <label className="rev__field">
-            <span className="stamp-type">In your own words</span>
+            <span className="stamp-type">{tr('In your own words', 'সংক্ষিপ্ত মন্তব্য')}</span>
             <textarea
               className="input"
               rows={3}
-              placeholder="What you examined, and what you concluded…"
+              placeholder={tr('What you examined, and what you concluded…', 'আপনি কী যাচাই করেছেন এবং কী সিদ্ধান্তে পৌঁছেছেন…')}
               value={statement}
-              onChange={(e) => setStatement(e.target.value)}
+              onChange={(e) => { setStatement(e.target.value); setFailure(null); }}
             />
           </label>
 
-          {/* What the confirmation will rest on, in one sentence. Where no
-              check can be run here, it does not tell the reader to run one. */}
           <p className="small rev__rests">
             {data.checks_you_ran.length > 0
-              ? `It will list the ${data.checks_you_ran.length === 1 ? 'check' : `${commas(data.checks_you_ran.length)} checks`} `
-                + 'you ran on this document.'
+              ? tr(
+                `Cites ${data.checks_you_ran.length === 1 ? '1 ledger check' : `${commas(data.checks_you_ran.length)} ledger checks`} you ran on this document.`,
+                `এই নথিতে আপনার চালানো ${commas(data.checks_you_ran.length)}টি লেজার যাচাই এর সাথে যুক্ত হবে।`,
+              )
               : data.may_check
-                ? 'You have not checked any row yet, so it will say it rests on no check.'
-                : 'Nothing here was released to you to check, so it will rest on no check.'}
+                ? tr(
+                  'No row checked yet; confirmation will state it rests on visual review only.',
+                  'এখনও কোনো সারি যাচাই হয়নি; এটি কেবল নথি পঠন হিসেবে নথিভুক্ত হবে।',
+                )
+                : tr(
+                  'No provable columns were released to you; confirmation records review only.',
+                  'এই নথিতে কোনো যাচাইযোগ্য কলাম নেই; এটি কেবল পর্যালোচনা হিসেবে সংরক্ষিত হবে।',
+                )}
           </p>
 
           {failure && <Failed error={failure} />}
@@ -224,13 +224,16 @@ function Panel({
               onClick={() => void sign()}
             >
               <PenLine size={13} />
-              {busy ? 'Signing…' : 'Sign the confirmation'}
+              {busy ? tr('Signing…', 'স্বাক্ষর চলছে…') : tr('Sign the confirmation', 'পর্যালোচনা স্বাক্ষর করুন')}
             </button>
             {short && (
               <span className="small rev__why">
                 {written === 0
-                  ? `Write at least ${MINIMUM_WORDS} words first.`
-                  : `${written} word${written === 1 ? '' : 's'} so far. Write at least ${MINIMUM_WORDS}.`}
+                  ? tr(`Write at least ${MINIMUM_WORDS} words first.`, `কমপক্ষে ${MINIMUM_WORDS}টি শব্দ লিখুন।`)
+                  : tr(
+                    `${written} word${written === 1 ? '' : 's'} so far. Write at least ${MINIMUM_WORDS}.`,
+                    `এখন পর্যন্ত ${written}টি শব্দ লিখেছেন। কমপক্ষে ${MINIMUM_WORDS}টি লিখুন।`,
+                  )}
               </span>
             )}
           </div>
@@ -240,31 +243,26 @@ function Panel({
       {others.length > 0 && (
         <div className="rev__others">
           <p className="stamp-type rev__othershead">
-            {data.yours ? 'Also confirmed by' : 'Confirmed by'}
+            {data.yours
+              ? tr('Also confirmed by', 'অন্যান্য পর্যালোচক')
+              : tr('Confirmed by', 'যারা নিশ্চিত করেছেন')}
           </p>
           {others.map((r) => (
             <Confirmation key={r.id} review={r} />
           ))}
         </div>
       )}
-
     </>
   );
 }
 
-/**
- * One confirmation, drawn as the document it is.
- *
- * Including the download, because the whole reason this exists separately from
- * the batch attestation is that somebody has to be able to send it to a party
- * who cannot open the register it is about.
- */
 function Confirmation({ review, yours = false }: { review: ReviewConfirmation; yours?: boolean }) {
+  const { lang, tr } = useLang();
   return (
     <article className={`revdoc ${yours ? 'is-yours' : ''}`}>
       <header className="revdoc__head">
         <span className="mono revdoc__ref">{review.id}</span>
-        <Seal tone={OUTCOME_TONE[review.outcome]}>{OUTCOME_WORD[review.outcome]}</Seal>
+        <Seal tone={OUTCOME_TONE[review.outcome]}>{outcomeText(review.outcome, lang)}</Seal>
       </header>
 
       <p className="revdoc__by">
@@ -272,8 +270,8 @@ function Confirmation({ review, yours = false }: { review: ReviewConfirmation; y
         <Tech><span className="small"> · {shortMsp(review.reviewer_msp)}</span></Tech>
       </p>
       <p className="small revdoc__when">
-        Confirmed {longDate(review.signed_at)}
-        <Tech> · document <span className="mono">{review.record_id}</span></Tech>
+        {tr('Confirmed', 'নিশ্চিতকৃত')} {longDate(review.signed_at)}
+        <Tech> · {tr('document', 'নথি')} <span className="mono">{review.record_id}</span></Tech>
       </p>
 
       <p className="revdoc__statement">{review.statement}</p>
@@ -281,12 +279,16 @@ function Confirmation({ review, yours = false }: { review: ReviewConfirmation; y
       <p className="small revdoc__rests">
         {review.checks_cited.length > 0 ? (
           <>
-            Based on {review.checks_cited.length === 1
-              ? '1 check'
-              : `${commas(review.checks_cited.length)} checks`} on the ledger.
+            {tr(
+              `Based on ${review.checks_cited.length === 1 ? '1 check' : `${commas(review.checks_cited.length)} checks`} on the ledger.`,
+              `লেজারে সম্পন্ন ${commas(review.checks_cited.length)}টি যাচাইয়ের ওপর ভিত্তি করে।`,
+            )}
             <Tech> {review.checks_cited.join(', ')}</Tech>
           </>
-        ) : 'Based on no check. It says the document was read, not that figures were checked.'}
+        ) : tr(
+          'Based on no row check. Confirms the document was read, not that figures were proved.',
+          'কোনো সারি যাচাই ছাড়াই। এটি কেবল নথি পঠন নিশ্চিত করে।',
+        )}
       </p>
 
       <div className="revdoc__foot">
@@ -295,26 +297,20 @@ function Confirmation({ review, yours = false }: { review: ReviewConfirmation; y
           className="btn btn--ghost btn--sm"
           onClick={() => download(review)}
         >
-          <Download size={13} /> Download this confirmation
+          <Download size={13} /> {tr('Download this confirmation', 'নিশ্চিতকরণ ডাউনলোড করুন')}
         </button>
         <span className="small revdoc__note">
-          <FileText size={11} aria-hidden="true" /> Sharing it shows nothing from the document.
+          <FileText size={11} aria-hidden="true" />{' '}
+          {tr('Sharing it exposes no private rows.', 'এটি শেয়ার করলে নথির গোপন তথ্য প্রকাশ হয় না।')}
         </span>
       </div>
     </article>
   );
 }
 
-/**
- * The confirmation as a file, in plain text.
- *
- * Plain text rather than a rendered PDF on purpose: the value of this document
- * is that every claim in it can be checked against the ledger, and a reader who
- * has to open it in a viewer to do that is being asked for one step too many.
- */
 function download(review: ReviewConfirmation) {
   const lines = [
-    'BREADCRUMBS — CONFIRMATION OF REVIEW',
+    'BREADCRUMBS - CONFIRMATION OF REVIEW',
     '',
     `Reference       ${review.id}`,
     `Document        ${review.record_id}`,
@@ -329,7 +325,7 @@ function download(review: ReviewConfirmation) {
     'Evidence on the ledger',
     review.checks_cited.length > 0
       ? review.checks_cited.map((c) => `  receipt ${c}`).join('\n')
-      : '  none — this confirms the document was read, not that a figure was proved',
+      : '  none - confirms the document was read, not that a figure was proved',
     `  root at the time of review ${review.merkle_root}`,
     '',
     'This confirmation is a professional statement about one document. It is held',
@@ -348,12 +344,17 @@ function download(review: ReviewConfirmation) {
   URL.revokeObjectURL(url);
 }
 
-/** The tick used where a confirmation is being summarised rather than drawn. */
 export function ReviewedMark({ n }: { n: number }) {
+  const { tr } = useLang();
   if (n === 0) return null;
   return (
     <span className="revmark small">
-      <Check size={11} strokeWidth={3} /> {n} confirmation{n === 1 ? '' : 's'} of review
+      <Check size={11} strokeWidth={3} />{' '}
+      {tr(
+        `${n} confirmation${n === 1 ? '' : 's'} of review`,
+        `${n}টি পর্যালোচনা নিশ্চিতকরণ`,
+      )}
     </span>
   );
 }
+

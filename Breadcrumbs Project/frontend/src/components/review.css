@@ -1,11 +1,9 @@
 /*
  * Confirming a review of one document, and the confirmation it produces.
  *
- * The signing block is a different material from the table above it — this is
- * somebody putting their name to something, and it should not look like another
- * row of data. The confirmation it mints is drawn as a document, with its
- * reference where a reference goes, because that is what it is: a thing to be
- * handed to a party who cannot open the register it describes.
+ * The signing block is a distinct surface from the table above it. The
+ * confirmation it mints is rendered as a standalone document that can be
+ * shared with any party who cannot open the register directly.
  */
 
 .rev {
@@ -35,10 +33,7 @@
 
 .rev__form { margin-top: var(--s4); display: grid; gap: var(--s3); max-width: 620px; }
 
-/* Not a flex row.
-   It was, and the 6px gap fell between every text node in it — so the line
-   rendered as "Dr. Meera Nair , BV Certification", with the comma pushed off
-   the name it belongs to. The icon can align itself instead. */
+/* Inline block layout prevents flex gaps from pushing punctuation away from the name. */
 .rev__who {
   display: block;
   margin: 0;

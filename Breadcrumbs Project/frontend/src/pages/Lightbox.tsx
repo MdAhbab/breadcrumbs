@@ -6,30 +6,69 @@ import { Failed, Result } from '../components/states';
 import { Tech } from '../components/Tech';
 import { Field, Seal } from '../components/ui';
 import {
-  ApiError, PURPOSE_LABEL, RECORD_LABEL, api, orderGrants, purposeLabel, recordLabel, shortMsp,
-  type AccessRequest, type Grant, type LedgerRecord, type Org,
+  ApiError, PURPOSE_LABEL, RECORD_LABEL, api, orderGrants, purposeLabel, shortMsp,
+  type AccessRequest, type EnterpriseTemplate, type Grant, type LedgerRecord,
+  type Org, type RequestableField,
 } from '../lib/api';
 import { longDate, period } from '../lib/format';
+import { recordLabelLocalized, useLang, type Lang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { useFieldLabel } from '../lib/useFieldLabel';
 import './lightbox.css';
 
+const EXTRA_PURPOSES: Record<string, { en: string; bn: string }> = {
+  'ETH-WAGE-VERIFY': {
+    en: PURPOSE_LABEL['ETH-WAGE-VERIFY'],
+    bn: 'মজুরি সঠিকভাবে পরিশোধ যাচাই',
+  },
+  'MACH-SAFETY-CHECK': {
+    en: PURPOSE_LABEL['MACH-SAFETY-CHECK'],
+    bn: 'মেশিন ও কারখানা নিরাপত্তা যাচাই',
+  },
+  'REACH-COMPLIANCE': {
+    en: PURPOSE_LABEL['REACH-COMPLIANCE'],
+    bn: 'কেমিক্যাল ও ZDHC নিয়ম যাচাই',
+  },
+  'PROD-CAPACITY-VERIFY': {
+    en: 'Checking production capacity and output',
+    bn: 'উৎপাদন সক্ষমতা ও লাইন আউটপুট যাচাই',
+  },
+  'ESG-LEED-VERIFY': {
+    en: 'Checking LEED solar, water, and Scope 2 ESG data',
+    bn: 'LEED সোলার, পানি ও কার্বন (ESG) তথ্য যাচাই',
+  },
+  'CERT-VALIDITY-CHECK': {
+    en: 'Checking active compliance certificates',
+    bn: 'সক্রিয় কমপ্লায়েন্স সনদপত্র যাচাই',
+  },
+};
+
+const DEFAULT_PURPOSE_FOR_TYPE: Record<string, string> = {
+  payroll_register: 'ETH-WAGE-VERIFY',
+  safety_inspection: 'MACH-SAFETY-CHECK',
+  chemical_inventory: 'REACH-COMPLIANCE',
+  machine_maintenance: 'MACH-SAFETY-CHECK',
+  production_output: 'PROD-CAPACITY-VERIFY',
+  esg_utility_log: 'ESG-LEED-VERIFY',
+  compliance_certificate: 'CERT-VALIDITY-CHECK',
+};
+
+function localizedPurpose(code: string, lang: Lang): string {
+  const entry = EXTRA_PURPOSES[code];
+  if (entry) return lang === 'bn' ? entry.bn : entry.en;
+  return purposeLabel(code);
+}
+
 /**
- * The buyer's screen.
- *
- * A buyer's whole job here is to ask a factory for figures and see the
- * answers. So the screen is the form, with what was asked for along the side.
- *
- * Sending it writes a real request the factory sees on its own dashboard and
- * can answer. It used to set a boolean and show a confirmation for something
- * that had not happened.
+ * Buyer portal: request specific columns from a factory and track every
+ * request and active grant in one unified list.
  */
 export default function Lightbox() {
   const { role } = useSession();
+  const { lang, tr } = useLang();
   const labelOf = useFieldLabel();
   const [shown, setShown] = useState(8);
-  // Set when a row asks the form to point itself at the same document again.
   const [askMore, setAskMore] = useState<
     { supplierMsp: string; recordType: string; period: string } | null
   >(null);
@@ -41,65 +80,55 @@ export default function Lightbox() {
 
   return (
     <div className="lbx">
-      <Result query={world} pendingLabel="Reading what you hold">
+      <Result
+        query={world}
+        pendingLabel={tr('Reading what you hold', 'আপনার অনুমতি ও অনুরোধ লোড হচ্ছে')}
+      >
         {([orgs, grants, requests, records]) => {
-          // Grants carry a record_id and nothing else about the document. The
-          // rows need its type and period to be readable, and the page has
-          // already fetched every record, so resolve them here rather than
-          // asking the API a second time.
           const byId = new Map(records.map((r) => [r.record_id, r]));
-          // Ordered before it is truncated.
-          //
-          // `list_grants` returns the chaincode's key order, so this buyer's 259
-          // seeded grants arrive as g-0003 … g-0313 and a grant answering a
-          // request it made this morning — g-br-002 — sorts last. Showing the
-          // first eight of that meant the one grant the buyer was waiting for
-          // was the one it could not see, and the demo dead-ended at the step
-          // that matters most. `orderGrants` says why a date sort does not fix
-          // it either.
           const newest = orderGrants(grants, requests);
-          // One list, not two.
-          //
-          // A request and the access it produced are the same story at two
-          // moments, and the sidebar used to print both: "Apex Textile ·
-          // granted" directly above "Apex Textile · active" for one thing the
-          // buyer asked for once. Nobody reading that can tell whether they
-          // have one piece of access or two.
-          const items = mergeAsked(requests, newest, byId, labelOf);
+          const items = mergeAsked(requests, newest, byId, labelOf, lang);
           return (
-          <>
-            <Ask
-              factories={orgs.filter((o) => o.kind === 'factory' && o.on_document_channel)}
-              periods={[...new Set(records.map((r) => r.period))].sort().reverse()}
-              onSent={world.reload}
-              org={role?.org ?? ''}
-              prefill={askMore}
-              onPrefilled={() => setAskMore(null)}
-            />
+            <>
+              <Ask
+                factories={orgs.filter((o) => o.kind === 'factory' && o.on_document_channel)}
+                periods={[...new Set(records.map((r) => r.period))].sort().reverse()}
+                onSent={world.reload}
+                org={role?.org ?? ''}
+                prefill={askMore}
+                onPrefilled={() => setAskMore(null)}
+              />
 
-            <aside className="lbx__side">
-              <p className="stamp-type lbx__side-head">What you asked for</p>
-              {items.length === 0 ? (
-                <p className="small lbx__side-note">You have not asked for anything yet.</p>
-              ) : (
-                <ul className="reqlist">
-                  {items.slice(0, shown).map((it) => (
-                    <AskedRow key={it.key} item={it} onAskMore={setAskMore} />
-                  ))}
-                </ul>
-              )}
+              <aside className="lbx__side">
+                <p className="stamp-type lbx__side-head">
+                  {tr('What you asked for', 'আপনার অনুরোধ ও অনুমতি')}
+                </p>
+                {items.length === 0 ? (
+                  <p className="small lbx__side-note">
+                    {tr('You have not asked for anything yet.', 'এখনও কোনো নথির অনুরোধ করা হয়নি।')}
+                  </p>
+                ) : (
+                  <ul className="reqlist">
+                    {items.slice(0, shown).map((it) => (
+                      <AskedRow key={it.key} item={it} onAskMore={setAskMore} />
+                    ))}
+                  </ul>
+                )}
 
-              {items.length > shown && (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm lbx__morebtn"
-                  onClick={() => setShown((n) => n + 8)}
-                >
-                  Show {Math.min(8, items.length - shown)} more
-                </button>
-              )}
-            </aside>
-          </>
+                {items.length > shown && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm lbx__morebtn"
+                    onClick={() => setShown((n) => n + 8)}
+                  >
+                    {tr(
+                      `Show ${Math.min(8, items.length - shown)} more`,
+                      `আরও ${Math.min(8, items.length - shown)}টি দেখুন`,
+                    )}
+                  </button>
+                )}
+              </aside>
+            </>
           );
         }}
       </Result>
@@ -109,7 +138,6 @@ export default function Lightbox() {
 
 /* ------------------------------------------------------------ one list ---- */
 
-/** Where a thing you asked for has got to, in words rather than in states. */
 type Stage = 'waiting' | 'open' | 'refused' | 'ended';
 
 interface Asked {
@@ -123,15 +151,14 @@ interface Asked {
   grantId?: string;
   recordId?: string;
   until?: string;
-  /** Enough to ask the same factory for more of the same document. */
   again?: { supplierMsp: string; recordType: string; period: string };
 }
 
-const STAGE_WORD: Record<Stage, string> = {
-  waiting: 'Waiting',
-  open: 'Active',
-  refused: 'Refused',
-  ended: 'Ended',
+const STAGE_WORD: Record<Stage, { en: string; bn: string }> = {
+  waiting: { en: 'Waiting', bn: 'অপেক্ষমাণ' },
+  open: { en: 'Active', bn: 'সক্রিয়' },
+  refused: { en: 'Refused', bn: 'প্রত্যাখ্যাত' },
+  ended: { en: 'Ended', bn: 'সমাপ্ত' },
 };
 
 const STAGE_TONE: Record<Stage, 'sealed' | 'pending' | 'broken' | 'inert'> = {
@@ -141,31 +168,16 @@ const STAGE_TONE: Record<Stage, 'sealed' | 'pending' | 'broken' | 'inert'> = {
   ended: 'broken',
 };
 
-/**
- * Requests and the access they produced, folded into one list.
- *
- * They were two lists, and a request the factory had just answered appeared in
- * both: once as "granted" and once, immediately below, as "active". They are
- * not two things. A buyer reading that cannot tell whether it holds one piece
- * of access or two, which is the single fact this screen exists to report.
- *
- * Requests come first because they carry the whole story, including the ones
- * that were refused and so never became access at all. Any access that no
- * request accounts for is appended, since a factory may hand something over
- * without being asked.
- */
 function mergeAsked(
   requests: AccessRequest[],
   grants: Grant[],
   byId: Map<string, LedgerRecord>,
   labelOf: (recordType: string, field: string) => string,
+  lang: Lang,
 ): Asked[] {
   const describe = (recordType: string, per: string) =>
-    `${recordLabel(recordType)}, ${period(per)}`;
+    `${recordLabelLocalized(recordType, lang)}, ${period(per)}`;
 
-  // A request knows it was answered but not when that answer runs out; the
-  // grant it produced does. Joining them here is what lets every open row carry
-  // the same end date, rather than only the ones that came in as grants.
   const byGrantId = new Map(grants.map((g) => [g.grant_id, g]));
 
   const fromRequests: Asked[] = requests.map((r) => {
@@ -179,7 +191,7 @@ function mergeAsked(
       org: shortMsp(r.supplier_msp),
       field: labelOf(r.record_type, r.field_name),
       what: describe(r.record_type, r.period),
-      purpose: purposeLabel(r.purpose_code),
+      purpose: localizedPurpose(r.purpose_code, lang),
       stage,
       reason: r.decline_reason ?? r.grant_revoked_reason ?? undefined,
       grantId: r.grant_status === 'active' ? r.grant_id ?? undefined : undefined,
@@ -206,7 +218,7 @@ function mergeAsked(
         org: shortMsp(g.owner_msp),
         field: labelOf(record?.record_type ?? '', g.field_name),
         what: record ? describe(record.record_type, record.period) : g.record_id,
-        purpose: purposeLabel(g.purpose_code),
+        purpose: localizedPurpose(g.purpose_code, lang),
         stage: g.status === 'active' ? 'open' : g.status === 'revoked' ? 'ended' : 'refused',
         reason: g.revoked_reason ?? undefined,
         grantId: g.status === 'active' ? g.grant_id : undefined,
@@ -222,8 +234,6 @@ function mergeAsked(
       };
     });
 
-  // Anything needing a decision or offering one sits at the top; the rest keeps
-  // the order it arrived in.
   const rank: Record<Stage, number> = { waiting: 0, open: 1, refused: 2, ended: 3 };
   return [...fromRequests, ...fromGrants].sort((a, b) => rank[a.stage] - rank[b.stage]);
 }
@@ -234,44 +244,41 @@ function AskedRow({
   item: Asked;
   onAskMore: (from: NonNullable<Asked['again']>) => void;
 }) {
+  const { lang, tr } = useLang();
+  const stageLabel = lang === 'bn' ? STAGE_WORD[item.stage].bn : STAGE_WORD[item.stage].en;
+
   return (
     <li>
       <div className={`reqrow reqrow--${item.stage}`}>
         <span className="reqrow__top">
           <span className="reqrow__org">{item.org}</span>
-          <Seal tone={STAGE_TONE[item.stage]}>{STAGE_WORD[item.stage]}</Seal>
+          <Seal tone={STAGE_TONE[item.stage]}>{stageLabel}</Seal>
         </span>
 
         <span className="reqrow__field">{item.field}</span>
         <span className="small reqrow__meta">
           {item.what} · {item.purpose}
-          {item.until && ` · until ${longDate(item.until)}`}
+          {item.until && ` · ${tr('until', 'মেয়াদ')} ${longDate(item.until)}`}
         </span>
 
         {item.reason && <span className="small reqrow__reason">{item.reason}</span>}
 
         <span className="reqrow__acts">
-          {/* Straight into the file this permission was written against. The
-              link carries the grant, and the verify screen resolves it to the
-              document. Opening is a read, so this says "open" and not "check". */}
           {item.grantId && (
             <Link
               to={`/verify?grant=${encodeURIComponent(item.grantId)}`}
               className="reqrow__prove"
             >
-              Open the file <ArrowRight size={12} />
+              {tr('Open the file', 'নথি খুলুন')} <ArrowRight size={12} />
             </Link>
           )}
-          {/* Holding one column of a register is the moment you find out you
-              need the next one, and until now that meant filling the form in
-              again from the top. */}
           {item.again && item.stage !== 'waiting' && (
             <button
               type="button"
               className="reqrow__more"
               onClick={() => onAskMore(item.again!)}
             >
-              <Plus size={11} /> Ask for more from this
+              <Plus size={11} /> {tr('Ask for more from this', 'আরও তথ্য চান')}
             </button>
           )}
         </span>
@@ -284,6 +291,26 @@ function AskedRow({
   );
 }
 
+function templateFieldsFor(
+  templates: EnterpriseTemplate[] | null,
+  recordType: string,
+): RequestableField[] {
+  const tpl = templates?.find((t) => t.record_type === recordType);
+  if (!tpl) return [];
+  return tpl.columns.map((c) => {
+    const kind: RequestableField['kind'] =
+      c.kind === 'identity' || c.kind === 'open' || c.kind === 'sensitive'
+        ? c.kind
+        : 'sensitive';
+    return {
+      name: c.name,
+      label: c.label,
+      kind,
+      requestable: kind !== 'identity',
+    };
+  });
+}
+
 function Ask({
   factories, periods, onSent, org, prefill, onPrefilled,
 }: {
@@ -294,25 +321,26 @@ function Ask({
   prefill: { supplierMsp: string; recordType: string; period: string } | null;
   onPrefilled: () => void;
 }) {
+  const { lang, tr } = useLang();
   const [supplier, setSupplier] = useState('');
   const [recordType, setRecordType] = useState('payroll_register');
-  const [per, setPer] = useState(periods[0] ?? '');
+  const [per, setPer] = useState(periods[0] ?? '2027-02');
   const [picked, setPicked] = useState<string[]>([]);
   const [purpose, setPurpose] = useState('ETH-WAGE-VERIFY');
   const [expires, setExpires] = useState('2028-12-31');
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ supplier: string; count: number; skipped: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ApiError | null>(null);
-  // The columns that actually exist, read off the documents rather than
-  // remembered by whoever is filling the form in.
+
   const fields = useApi(() => api.recordFields(), []);
+  const templates = useApi(() => api.enterpriseTemplates().catch(() => [] as EnterpriseTemplate[]), []);
 
-  // Columns chosen for payroll mean nothing once the kind of record changes.
-  useEffect(() => { setPicked([]); }, [recordType]);
+  useEffect(() => {
+    setPicked([]);
+    const suggested = DEFAULT_PURPOSE_FOR_TYPE[recordType];
+    if (suggested) setPurpose(suggested);
+  }, [recordType]);
 
-  // "Ask for more from this" points the form at the same factory, kind and
-  // month, and leaves the columns empty — the whole reason for pressing it is
-  // that the ones already held are not the ones now needed.
   useEffect(() => {
     if (!prefill) return;
     setSupplier(prefill.supplierMsp);
@@ -323,8 +351,16 @@ function Ask({
     onPrefilled();
   }, [prefill, onPrefilled]);
 
-  const available = (fields.data?.[recordType] ?? []).filter((f) => f.requestable);
-  const blocked = (fields.data?.[recordType] ?? []).filter((f) => !f.requestable);
+  // Prefer live columns from stored documents; fall back to enterprise CSV
+  // schema templates so production_output and esg_utility_log stay requestable
+  // even before a factory uploads its first register of that type.
+  const storedFields = fields.data?.[recordType] ?? [];
+  const allFields = storedFields.length > 0
+    ? storedFields
+    : templateFieldsFor(templates.data, recordType);
+  const available = allFields.filter((f) => f.requestable);
+  const blocked = allFields.filter((f) => !f.requestable);
+  const periodOptions = periods.length > 0 ? periods : [per || '2027-02'];
   const ready = supplier !== '' && picked.length > 0 && per !== '';
 
   const toggle = (name: string) =>
@@ -335,7 +371,7 @@ function Ask({
     setBusy(true);
     setFailure(null);
     try {
-      await api.ask({
+      const res = await api.ask({
         supplier_msp: supplier,
         record_type: recordType,
         period: per,
@@ -343,11 +379,19 @@ function Ask({
         field_names: picked,
         expires_at: `${expires}T00:00:00Z`,
       });
-      setSent(supplier);
+      setSent({
+        supplier,
+        count: res.ids.length,
+        skipped: res.skipped.length,
+      });
       setPicked([]);
       onSent();
     } catch (err) {
-      setFailure(err instanceof ApiError ? err : new ApiError(0, 'the request was not sent'));
+      setFailure(
+        err instanceof ApiError
+          ? err
+          : new ApiError(0, tr('The request was not sent.', 'অনুরোধটি পাঠানো যায়নি।')),
+      );
     } finally {
       setBusy(false);
     }
@@ -356,25 +400,35 @@ function Ask({
   return (
     <div className="lbx__form">
       <p className="stamp-type lbx__eyebrow">{org}</p>
-      <h1>Request documents</h1>
+      <h1>{tr('Request documents', 'নথি অনুরোধ করুন')}</h1>
       <p className="lead lbx__constraint">
-        Ask a factory for the figures you need. You get only those, and only if the
-        factory approves.
+        {tr(
+          'Ask a factory for the specific columns you need. Each column requires separate factory approval.',
+          'কারখানার কাছ থেকে কেবল প্রয়োজনীয় কলামের তথ্য চান। প্রতিটি কলামের জন্য আলাদা অনুমোদন প্রয়োজন।',
+        )}
       </p>
 
       {sent ? (
         <div className="lbx__sent">
-          <Seal tone="pending">Sent</Seal>
-          <h3 className="lbx__sent-head">Your request is with {shortMsp(sent)}.</h3>
+          <Seal tone="pending">{tr('Sent', 'পাঠানো হয়েছে')}</Seal>
+          <h3 className="lbx__sent-head">
+            {tr(
+              `Your request is with ${shortMsp(sent.supplier)}.`,
+              `আপনার অনুরোধ ${shortMsp(sent.supplier)}-এ পাঠানো হয়েছে।`,
+            )}
+          </h3>
           <p className="small lbx__sent-body">
-            It is on their screen now. Their answer will show in your list.
+            {tr(
+              `${sent.count} column request${sent.count === 1 ? '' : 's'} delivered. Their decision will appear in your list.${sent.skipped > 0 ? ` (${sent.skipped} already pending and skipped.)` : ''}`,
+              `${sent.count}টি কলামের অনুরোধ পৌঁছে গেছে। কারখানার সিদ্ধান্ত আপনার তালিকায় দেখা যাবে।`,
+            )}
           </p>
           <button
             type="button"
             className="btn btn--secondary btn--md"
             onClick={() => setSent(null)}
           >
-            Ask for another
+            {tr('Ask for another', 'আরেকটি অনুরোধ করুন')}
           </button>
         </div>
       ) : (
@@ -382,14 +436,14 @@ function Ask({
           className="lbx__fields"
           onSubmit={(e) => { e.preventDefault(); void send(); }}
         >
-          <Field label="Which factory" id="supplier">
+          <Field label={tr('Which factory', 'কোন কারখানা')} id="supplier">
             <select
               id="supplier"
               className="input"
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
             >
-              <option value="">Choose a factory…</option>
+              <option value="">{tr('Choose a factory…', 'কারখানা নির্বাচন করুন…')}</option>
               {factories.map((f) => (
                 <option key={f.msp_id} value={f.msp_id}>{f.name}</option>
               ))}
@@ -397,69 +451,81 @@ function Ask({
           </Field>
 
           <div className="lbx__pair">
-            <Field label="Document type" id="rtype">
+            <Field label={tr('Document type', 'নথির ধরন')} id="rtype">
               <select
                 id="rtype"
                 className="input"
                 value={recordType}
                 onChange={(e) => setRecordType(e.target.value)}
               >
-                {Object.entries(RECORD_LABEL).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
+                {Object.keys(RECORD_LABEL).map((k) => (
+                  <option key={k} value={k}>{recordLabelLocalized(k, lang)}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Which month" id="period">
+            <Field label={tr('Which month', 'কোন মাস')} id="period">
               <select
                 id="period"
                 className="input"
                 value={per}
                 onChange={(e) => setPer(e.target.value)}
               >
-                {periods.map((p) => (
+                {periodOptions.map((p) => (
                   <option key={p} value={p}>{period(p)}</option>
                 ))}
               </select>
             </Field>
           </div>
 
-          {/* Tick boxes rather than one dropdown. Each one still becomes its
-              own separate permission that the factory answers on its own; what
-              changed is that asking for four of them is one action instead of
-              four identical trips through this form. */}
           <fieldset className="picker">
-            <legend className="field__label">Which figures</legend>
+            <legend className="field__label">{tr('Which figures', 'কোন কলামগুলো প্রয়োজন')}</legend>
             <p className="field__hint small">
-              The factory approves or refuses each one separately.
+              {tr(
+                'The factory approves or declines each column separately.',
+                'কারখানা প্রতিটি কলাম আলাদাভাবে অনুমোদন বা প্রত্যাখ্যান করে।',
+              )}
             </p>
-            <div className="picker__grid">
-              {available.map((f) => (
-                <label key={f.name} className="picker__item">
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(f.name)}
-                    onChange={() => toggle(f.name)}
-                  />
-                  <span>{f.label}</span>
-                </label>
-              ))}
-            </div>
+            {available.length === 0 ? (
+              <p className="small lbx__side-note">
+                {tr(
+                  'No requestable columns are registered for this document type yet.',
+                  'এই ধরনের নথির জন্য এখনও কোনো অনুরোধযোগ্য কলাম নিবন্ধিত নেই।',
+                )}
+              </p>
+            ) : (
+              <div className="picker__grid">
+                {available.map((f) => (
+                  <label key={f.name} className="picker__item">
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(f.name)}
+                      onChange={() => toggle(f.name)}
+                    />
+                    <span>{f.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
             {picked.length > 0 && (
-              <p className="small picker__count">{picked.length} selected.</p>
+              <p className="small picker__count">
+                {tr(`${picked.length} selected.`, `${picked.length}টি নির্বাচিত।`)}
+              </p>
             )}
           </fieldset>
 
           {blocked.length > 0 && (
             <p className="small lbx__blocked">
-              {blocked.map((f) => f.label).join(', ')} cannot be asked for. They name
-              a person.
+              {tr(
+                `${blocked.map((f) => f.label).join(', ')} cannot be requested because they identify individual workers.`,
+                `${blocked.map((f) => f.label).join(', ')} চাওয়া যাবে না, কারণ এতে কর্মীর ব্যক্তিগত পরিচয় থাকে।`,
+              )}
             </p>
           )}
 
           <Field
-            label="What you need it for"
+            label={tr('What you need it for', 'অনুরোধের উদ্দেশ্য')}
             id="purpose"
-            hint="The factory sees this reason."
+            hint={tr('The factory sees this reason.', 'কারখানা এই উদ্দেশ্য দেখতে পায়।')}
           >
             <select
               id="purpose"
@@ -467,16 +533,16 @@ function Ask({
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
             >
-              {Object.entries(PURPOSE_LABEL).map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
+              {Object.keys(EXTRA_PURPOSES).map((code) => (
+                <option key={code} value={code}>{localizedPurpose(code, lang)}</option>
               ))}
             </select>
           </Field>
 
           <Field
-            label="Permission ends on"
+            label={tr('Permission ends on', 'অনুমতির মেয়াদ শেষ')}
             id="expiry"
-            hint="It ends on its own after this date."
+            hint={tr('Access expires automatically after this date.', 'এই তারিখের পর অনুমতি স্বয়ংক্রিয়ভাবে বন্ধ হবে।')}
           >
             <input
               id="expiry"
@@ -491,13 +557,19 @@ function Ask({
 
           <button type="submit" className="btn btn--primary btn--lg" disabled={!ready || busy}>
             {busy
-              ? 'Sending…'
-              : `Send the request${picked.length > 1 ? ` (${picked.length} figures)` : ''}`}{' '}
+              ? tr('Sending…', 'পাঠানো হচ্ছে…')
+              : tr(
+                `Send the request${picked.length > 1 ? ` (${picked.length} figures)` : ''}`,
+                `অনুরোধ পাঠান${picked.length > 1 ? ` (${picked.length}টি কলাম)` : ''}`,
+              )}{' '}
             <ArrowRight size={16} />
           </button>
           {!ready && (
             <p className="small lbx__why">
-              Choose a factory and tick at least one figure before sending.
+              {tr(
+                'Choose a factory and tick at least one figure before sending.',
+                'পাঠানোর আগে একটি কারখানা এবং অন্তত একটি কলাম নির্বাচন করুন।',
+              )}
             </p>
           )}
         </form>
@@ -505,3 +577,4 @@ function Ask({
     </div>
   );
 }
+

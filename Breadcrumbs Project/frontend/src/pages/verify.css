@@ -294,9 +294,8 @@
 
 
 /* -- the document card, and the picker behind it --------------------------
- * A `<select>` is a fine control for five options and an unusable one for six
- * hundred and eighty-eight. This is the current document, what you hold on it,
- * and — only when asked for — a searchable list of the rest.
+ * Shows the current document, what you hold on it, and, when opened, a
+ * searchable list of the remaining documents.
  */
 
 .docbar {

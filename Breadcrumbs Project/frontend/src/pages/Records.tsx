@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Empty, Result } from '../components/states';
 import { Tech } from '../components/Tech';
 import { HashChip, Seal } from '../components/ui';
-import { api, recordLabel, type LedgerRecord } from '../lib/api';
+import { api, recordLabel, shortMsp, type LedgerRecord } from '../lib/api';
 import { commas, longDate, period } from '../lib/format';
+import { recordLabelLocalized, useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import './records.css';
@@ -13,19 +14,11 @@ import './records.css';
 const PAGE = 40;
 
 /**
- * Every record this caller may see, filterable.
- *
- * The overview shows the newest dozen; this is all of them. It exists
- * because the ledger now holds hundreds of documents rather than the five a
- * fixture file could hold, and a dashboard that silently truncates is a
- * dashboard that lies about how much there is.
- *
- * The filters are built from the data rather than from a list of the record
- * types someone remembered — a period or a site that appears here appears
- * because the ledger has one.
+ * Every committed document this caller is entitled to inspect, with live filters.
  */
 export default function Records() {
   const { role } = useSession();
+  const { lang, tr } = useLang();
   const auditor = role?.id === 'auditor';
   const records = useApi(() => api.records(), []);
   const [type, setType] = useState('');
@@ -34,19 +27,25 @@ export default function Records() {
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
 
+  const hasFilters = Boolean(type || site || per || query.trim());
+  const clearFilters = () => {
+    setType('');
+    setSite('');
+    setPer('');
+    setQuery('');
+    setShown(PAGE);
+  };
+
   return (
     <div className="recs">
-      <Result query={records} pendingLabel="Loading documents">
+      <Result query={records} pendingLabel={tr('Loading documents', 'নথিপত্র লোড হচ্ছে')}>
         {(all) => {
           const facets = {
             types: [...new Set(all.map((r) => r.record_type))].sort(),
             sites: [...new Set(all.map((r) => r.site))].sort(),
             periods: [...new Set(all.map((r) => r.period))].sort().reverse(),
           };
-          // Searched by the words on the row, not only the identifier, and
-          // listed newest first, the same order as the dashboard.
           const needle = query.trim().toLowerCase();
-          // eslint-disable-next-line react-hooks/rules-of-hooks
           const filtered = all
             .filter(
               (r) =>
@@ -54,8 +53,16 @@ export default function Records() {
                 && (!site || r.site === site)
                 && (!per || r.period === per)
                 && (!needle
-                  || [recordLabel(r.record_type), period(r.period), r.site, r.record_id]
-                    .join(' ').toLowerCase().includes(needle)),
+                  || [
+                    recordLabel(r.record_type),
+                    recordLabelLocalized(r.record_type, lang),
+                    r.record_type,
+                    period(r.period),
+                    r.period,
+                    r.site,
+                    r.record_id,
+                    shortMsp(r.owner_msp),
+                  ].join(' ').toLowerCase().includes(needle)),
             )
             .sort((a, b) => b.committed_at.localeCompare(a.committed_at));
 
@@ -64,34 +71,102 @@ export default function Records() {
               <header className="recs__head">
                 <div>
                   <p className="stamp-type recs__eyebrow">{role?.org}</p>
-                  <h1>{auditor ? 'All documents' : 'My documents'}</h1>
+                  <h1>
+                    {auditor
+                      ? tr('All documents', 'সকল নথিপত্র')
+                      : tr('My documents', 'আমার নথিপত্র')}
+                  </h1>
                   <p className="lead recs__lede">
-                    {commas(filtered.length)} of {commas(all.length)} documents.
-                    {auditor && ' You can open any of them.'}
+                    {tr(
+                      `${commas(filtered.length)} of ${commas(all.length)} documents.`,
+                      `${commas(all.length)}টির মধ্যে ${commas(filtered.length)}টি নথি।`,
+                    )}
+                    {auditor && (
+                      <> {tr('You can open any of them.', 'আপনি যেকোনো নথি খুলে যাচাই করতে পারেন।')}</>
+                    )}
                   </p>
                 </div>
               </header>
 
+              {facets.types.length > 1 && (
+                <div className="recs__pills" role="group" aria-label={tr('Filter by document type', 'নথির ধরন অনুযায়ী বাছাই')}>
+                  <button
+                    type="button"
+                    className={`recs__pill ${type === '' ? 'is-on' : ''}`}
+                    aria-pressed={type === ''}
+                    onClick={() => { setType(''); setShown(PAGE); }}
+                  >
+                    {tr('All types', 'সব ধরন')} ({commas(all.length)})
+                  </button>
+                  {facets.types.map((t) => {
+                    const count = all.filter((r) => r.record_type === t).length;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`recs__pill ${type === t ? 'is-on' : ''}`}
+                        aria-pressed={type === t}
+                        onClick={() => { setType(type === t ? '' : t); setShown(PAGE); }}
+                      >
+                        {recordLabelLocalized(t, lang)} ({commas(count)})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="recs__filters">
-                <Pick label="Document type" value={type} onChange={setType} options={facets.types} render={recordLabel} />
-                <Pick label="Site" value={site} onChange={setSite} options={facets.sites} />
-                <Pick label="Month" value={per} onChange={setPer} options={facets.periods} render={period} />
+                <Pick
+                  id="pick-type"
+                  label={tr('Document type', 'নথির ধরন')}
+                  allLabel={tr('All', 'সব')}
+                  value={type}
+                  onChange={(v) => { setType(v); setShown(PAGE); }}
+                  options={facets.types}
+                  render={(t) => recordLabelLocalized(t, lang)}
+                />
+                <Pick
+                  id="pick-site"
+                  label={tr('Site', 'কারখানা / সাইট')}
+                  allLabel={tr('All', 'সব')}
+                  value={site}
+                  onChange={(v) => { setSite(v); setShown(PAGE); }}
+                  options={facets.sites}
+                />
+                <Pick
+                  id="pick-period"
+                  label={tr('Month', 'মাস')}
+                  allLabel={tr('All', 'সব')}
+                  value={per}
+                  onChange={(v) => { setPer(v); setShown(PAGE); }}
+                  options={facets.periods}
+                  render={period}
+                />
                 <label className="recs__search">
-                  <span className="stamp-type">Search</span>
+                  <span className="stamp-type">{tr('Search', 'খুঁজুন')}</span>
                   <input
                     className="input"
                     type="search"
                     value={query}
-                    placeholder="Type, month or site"
-                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={tr('Type, month, site or ID', 'ধরন, মাস, কারখানা বা আইডি')}
+                    onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }}
                   />
                 </label>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm recs__clear"
+                    onClick={clearFilters}
+                  >
+                    {tr('Clear filters', 'ফিল্টার মুছুন')}
+                  </button>
+                )}
               </div>
 
               {filtered.length === 0 ? (
                 <Empty
-                  title="Nothing matches"
-                  detail="Try fewer filters."
+                  title={tr('Nothing matches', 'কিছু মেলেনি')}
+                  detail={tr('Try fewer filters or clear your search.', 'ফিল্টার কমিয়ে আবার চেষ্টা করুন।')}
                 />
               ) : (
                 <>
@@ -99,13 +174,13 @@ export default function Records() {
                     <table className="recstable">
                       <thead>
                         <tr>
-                          <th scope="col">Document</th>
-                          <th scope="col">Month</th>
-                          <th scope="col">Site</th>
-                          <th scope="col">Rows</th>
-                          <th scope="col">Counter-signed</th>
-                          <Tech><th scope="col">Fingerprint</th></Tech>
-                          <th scope="col">Published</th>
+                          <th scope="col">{tr('Document', 'নথি')}</th>
+                          <th scope="col">{tr('Month', 'মাস')}</th>
+                          <th scope="col">{tr('Site', 'কারখানা')}</th>
+                          <th scope="col">{tr('Rows', 'সারি')}</th>
+                          <th scope="col">{tr('Counter-signed', 'কাউন্টার-স্বাক্ষর')}</th>
+                          <Tech><th scope="col">{tr('Fingerprint', 'ফিঙ্গারপ্রিন্ট')}</th></Tech>
+                          <th scope="col">{tr('Published', 'প্রকাশিত')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -121,7 +196,10 @@ export default function Records() {
                       className="btn btn--ghost recs__more"
                       onClick={() => setShown((n) => n + PAGE)}
                     >
-                      Show {Math.min(PAGE, filtered.length - shown)} more
+                      {tr(
+                        `Show ${Math.min(PAGE, filtered.length - shown)} more`,
+                        `আরও ${Math.min(PAGE, filtered.length - shown)}টি দেখুন`,
+                      )}
                     </button>
                   )}
                 </>
@@ -135,12 +213,19 @@ export default function Records() {
 }
 
 function Row({ r }: { r: LedgerRecord }) {
+  const { lang, tr } = useLang();
   return (
     <tr className={r.status === 'superseded' ? 'is-superseded' : ''}>
       <th scope="row">
         <Link to={`/factory/records/${encodeURIComponent(r.record_id)}`}>
-          {recordLabel(r.record_type)}
+          {recordLabelLocalized(r.record_type, lang)}
         </Link>
+        {r.status === 'superseded' && (
+          <>
+            {' '}
+            <Seal tone="inert">{tr('Corrected', 'সংশোধিত')}</Seal>
+          </>
+        )}
         <Tech><span className="mono small dim"> {r.record_id}</span></Tech>
       </th>
       <td>{period(r.period)}</td>
@@ -148,9 +233,9 @@ function Row({ r }: { r: LedgerRecord }) {
       <td className="mono num">{commas(r.row_count)}</td>
       <td>
         {r.witnesses.length > 0 ? (
-          <Seal tone="sealed">yes</Seal>
+          <Seal tone="sealed">{tr('Yes', 'হ্যাঁ')}</Seal>
         ) : (
-          <span className="small dim">no</span>
+          <span className="small dim">{tr('No', 'না')}</span>
         )}
       </td>
       <Tech><td><HashChip value={r.merkle_root} /></td></Tech>
@@ -160,20 +245,21 @@ function Row({ r }: { r: LedgerRecord }) {
 }
 
 function Pick({
-  label, value, onChange, options, render,
+  id, label, allLabel, value, onChange, options, render,
 }: {
+  id: string;
   label: string;
+  allLabel: string;
   value: string;
   onChange: (v: string) => void;
   options: string[];
   render?: (v: string) => string;
 }) {
-  const id = useMemo(() => `pick-${label.toLowerCase().replace(/\s+/g, "-")}`, [label]);
   return (
     <label className="recs__pick" htmlFor={id}>
       <span className="stamp-type">{label}</span>
       <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All</option>
+        <option value="">{allLabel}</option>
         {options.map((o) => (
           <option key={o} value={o}>{render ? render(o) : o}</option>
         ))}

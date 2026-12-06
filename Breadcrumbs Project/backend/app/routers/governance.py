@@ -7,6 +7,7 @@ import datetime as dt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from model.chaincode.doccustody import VALID_TYPES as DOCCUSTODY_VALID_TYPES
 from model.consortium import DOCUMENT_CHANNEL, MODEL_CHANNEL
 
 from .. import ledger_service as ledger
@@ -263,7 +264,7 @@ def regulator_overview(user: CurrentUser, db: Session = Depends(get_session)) ->
             ),
             "total_organisations": sum(1 for m in register if m["status"] == "active"),
             "open_proposals": sum(1 for p in proposals_all if p.status == "pending"),
-            "schema_versions_in_use": 4,
+            "schema_versions_in_use": len(DOCCUSTODY_VALID_TYPES),
         },
         "governance_events": [
             {

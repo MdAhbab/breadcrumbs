@@ -63,8 +63,7 @@ def pause(seconds: float = 0.35) -> None:
 
 def main() -> None:
     print(f"\n{BOLD}  BREADCRUMBS{OFF}  ·  permissioned ledger for verifiable factory records")
-    print(f"{DIM}  Team CookieMonsters · United International University · 2026")
-    print(f"  All data below is invented. No real factory, worker or document.{OFF}")
+    print(f"{DIM}  All data below is synthetic test data. No real factory, worker or document.{OFF}")
 
     # ---------------------------------------------------------------- Act 1
     act(1, "Stand up the consortium")

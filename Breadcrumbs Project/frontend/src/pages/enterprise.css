@@ -1,0 +1,612 @@
+/* Enterprise Hybrid Architecture & Stakeholder Sync.
+ * Built strictly on Selvedge design tokens from tokens.css.
+ */
+
+.ent__section {
+  margin-bottom: clamp(44px, 6vw, 76px);
+}
+
+.ent__sechead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  margin-bottom: var(--s5);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--thread-35);
+}
+
+.ent__eyebrow {
+  color: var(--brass-type);
+  margin-bottom: 6px;
+}
+
+.ent__h2 {
+  font-size: clamp(20px, 2.5vw, 25px);
+}
+
+.ent__alert {
+  margin-bottom: var(--s5);
+}
+
+.ent__exported {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s4) var(--s5);
+  margin-bottom: var(--s5);
+  border: 1px solid var(--verdigris-30);
+  border-radius: var(--r-md);
+  background: var(--verdigris-wash);
+  color: var(--verdigris);
+}
+
+.ent__exported svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.ent__exported-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ent__exported-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ent__exported-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  color: var(--ink-60);
+}
+
+/* -- Readiness Banner (Indigo Vat Island) ---------------------------------- */
+.ent__readiness {
+  --brass-type: var(--brass);
+  --dim-type: var(--thread-lit);
+  background: var(--indigo-vat);
+  color: var(--raw-cotton);
+  border: 1px solid var(--slub-40);
+  border-radius: var(--r-md);
+  padding: var(--s5);
+  margin-bottom: clamp(44px, 6vw, 72px);
+}
+
+.ent__readiness > * {
+  position: relative;
+  z-index: 2;
+}
+
+.ent__rtop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--slub-40);
+}
+
+.ent__reyebrow {
+  color: var(--brass);
+  margin-bottom: 6px;
+}
+
+.ent__rtitle {
+  color: var(--raw-cotton);
+  font-size: clamp(22px, 2.8vw, 28px);
+}
+
+.ent__rmetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+  padding: var(--s5) 0 var(--s3);
+}
+
+@media (max-width: 900px) {
+  .ent__rmetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .ent__rmetrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ent__rmetric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: var(--s3);
+  border-left: 1px solid var(--slub-40);
+}
+
+.ent__rnum {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 0, 'WONK' 1;
+  font-size: 28px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--calico);
+}
+
+.ent__rlabel {
+  color: var(--thread-lit);
+}
+
+.ent__rchecks {
+  margin-top: var(--s3);
+}
+
+.ent__checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.ent__checkitem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--slub-40);
+}
+
+.ent__checkitem:last-child {
+  border-bottom: 0;
+}
+
+.ent__checkmain {
+  min-width: 0;
+}
+
+.ent__checktitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--calico);
+}
+
+.ent__checkctrl {
+  color: var(--slub-lit);
+  margin-top: 2px;
+}
+
+.ent__checkdetail {
+  color: var(--thread-lit);
+  margin-top: 3px;
+}
+
+@media (max-width: 640px) {
+  .ent__checkitem {
+    flex-direction: column;
+    gap: var(--s2);
+  }
+}
+
+/* -- Two-Plane Vault vs Blockchain Comparison ------------------------------ */
+.ent__planes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .ent__planes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ent__plane {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s5);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--calico);
+}
+
+.ent__plane--chain {
+  background: var(--raw-cotton);
+}
+
+.ent__planehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.ent__planetitle {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.ent__planetitle svg {
+  color: var(--brass-ink);
+  flex: 0 0 auto;
+}
+
+.ent__planetitle h3 {
+  font-size: 19px;
+}
+
+.ent__planemeta {
+  color: var(--ink-quiet);
+  margin: var(--s2) 0 var(--s4);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--thread-20);
+}
+
+.ent__inv {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ent__invrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s4);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.ent__invrow:last-child {
+  border-bottom: 0;
+}
+
+.ent__invbody {
+  min-width: 0;
+}
+
+.ent__inventity {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ent__invwhy {
+  color: var(--ink-quiet);
+  margin-top: 2px;
+}
+
+.ent__invcount {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* -- Security Posture Bar -------------------------------------------------- */
+.ent__posture {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: var(--s5);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--rule-faint);
+}
+
+@media (max-width: 1024px) {
+  .ent__posture {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ent__posture {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ent__pcell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: var(--s4);
+  background: var(--calico);
+}
+
+.ent__plabel {
+  color: var(--ink-quiet);
+}
+
+.ent__pval {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.ent__pok,
+.ent__pbad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.ent__pok {
+  color: var(--verdigris);
+}
+
+.ent__pbad {
+  color: var(--madder);
+}
+
+/* -- Stakeholder Access Matrix -------------------------------------------- */
+.ent__matrixwrap {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--calico);
+}
+
+.ent__matrix {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.ent__matrix th,
+.ent__matrix td {
+  padding: 13px var(--s4);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+.ent__matrix th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+  background: var(--raw-cotton);
+  border-bottom: 1px solid var(--rule);
+}
+
+.ent__mrow {
+  cursor: pointer;
+  transition: background var(--m-instant);
+}
+
+.ent__mrow:hover {
+  background: var(--raw-cotton);
+}
+
+.ent__mrow.is-you {
+  background: var(--brass-wash);
+}
+
+.ent__mrow.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--brass);
+}
+
+.ent__mrow:last-child td {
+  border-bottom: 0;
+}
+
+.ent__mwho {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+.ent__mwho .swatch {
+  margin-top: 6px;
+}
+
+.ent__mname {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.ent__msync {
+  color: var(--ink-80);
+}
+
+.ent__mfocus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-left: 2px solid var(--brass);
+  background: var(--calico);
+}
+
+.ent__mfocus .stamp-type {
+  color: var(--brass-ink);
+}
+
+/* -- Live Authorized Sync Feed -------------------------------------------- */
+.ent__feedactions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+.ent__anchorbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  padding: var(--s4);
+  margin-bottom: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--calico);
+}
+
+.ent__anchormain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 68ch;
+}
+
+.ent__scopesum {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.ent__anchorhash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.ent__anchorhash .stamp-type {
+  color: var(--ink-quiet);
+}
+
+@media (max-width: 640px) {
+  .ent__anchorhash {
+    align-items: flex-start;
+  }
+}
+
+.ent__chips {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin-bottom: var(--s4);
+}
+
+.ent__feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.ent__item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: var(--s4);
+  align-items: start;
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--rule-faint);
+}
+
+@media (max-width: 680px) {
+  .ent__item {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+}
+
+.ent__seq {
+  color: var(--ink-quiet);
+  font-size: 12px;
+  padding-top: 2px;
+}
+
+.ent__itembody {
+  min-width: 0;
+}
+
+.ent__itemtop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.ent__kind {
+  color: var(--brass-ink);
+}
+
+.ent__meta {
+  color: var(--ink-quiet);
+}
+
+.ent__summary {
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.48;
+}
+
+.ent__time {
+  margin-top: 3px;
+}
+
+.ent__proof {
+  padding-top: 2px;
+}
+
+.ent__paging {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+
+/* -- Collapsible Audit Trail ---------------------------------------------- */
+.ent__auditsec {
+  padding-top: var(--s2);
+}
+
+.ent__audit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.ent__audithead {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.ent__audittable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.ent__audittable th,
+.ent__audittable td {
+  padding: 9px var(--s3) 9px 0;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ent__audittable th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+  border-bottom: 1px solid var(--rule);
+}

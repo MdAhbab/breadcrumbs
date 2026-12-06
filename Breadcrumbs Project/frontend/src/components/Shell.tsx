@@ -1,12 +1,13 @@
 import {
-  Binary, Boxes, CalendarCheck, FileStack, Gauge, GitBranch, KeyRound,
-  LayoutGrid, LogOut, Menu, ScrollText, Search, ShieldCheck,
+  ArrowLeftRight, Binary, Boxes, CalendarCheck, FileStack, Gauge, GitBranch,
+  KeyRound, LayoutGrid, LogOut, Menu, ScrollText, Search, ShieldCheck,
   Upload as UploadIcon, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import type { RoleId } from '../lib/api';
+import { NAV_LABEL_BN, useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useBelow } from '../lib/useMotionPref';
 import { ChainStatus } from './ChainStatus';
@@ -14,22 +15,84 @@ import { Notices } from './Notices';
 import { DetailToggle, Tech } from './Tech';
 import './shell.css';
 
+export function LangSwitch({ dark = false }: { dark?: boolean }) {
+  const { lang, setLang } = useLang();
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  return (
+    <div
+      className={`ltoggle ${dark ? 'ltoggle--dark' : ''}`}
+      role="group"
+      aria-label="Language / ভাষা"
+    >
+      <button
+        type="button"
+        className={`ltoggle__btn ${lang === 'bn' ? 'is-on' : ''}`}
+        onClick={() => setLang('bn')}
+        aria-pressed={lang === 'bn'}
+      >
+        বাংলা
+      </button>
+      <span className="ltoggle__sep" aria-hidden="true">|</span>
+      <button
+        type="button"
+        className={`ltoggle__btn mono ${lang === 'en' ? 'is-on' : ''}`}
+        onClick={() => setLang('en')}
+        aria-pressed={lang === 'en'}
+      >
+        EN
+      </button>
+    </div>
+  );
+}
+
+const ROLE_META_BN: Record<RoleId, { label: string; person: string; org: string }> = {
+  factory: {
+    label: 'কারখানা কমপ্লায়েন্স',
+    person: 'কমপ্লায়েন্স কর্মকর্তা',
+    org: 'অ্যাপেক্স টেক্সটাইল লি.',
+  },
+  buyer: {
+    label: 'বায়ার / ব্র্যান্ড',
+    person: 'সোর্সিং পর্যালোচক',
+    org: 'প্রাইমার্ক সোর্সিং লি.',
+  },
+  auditor: {
+    label: 'স্বাধীন অডিটর',
+    person: 'প্রধান কমপ্লায়েন্স অডিটর',
+    org: 'বিভি সার্টিফিকেশন',
+  },
+  consortium: {
+    label: 'কনসোর্টিয়াম প্রশাসক',
+    person: 'কনসোর্টিয়াম প্রশাসক',
+    org: 'বিজিএমইএ কনসোর্টিয়াম',
+  },
+  regulator: {
+    label: 'নিয়ন্ত্রক সংস্থা',
+    person: 'নিয়ন্ত্রক পরিদর্শক',
+    org: 'শ্রম অধিদপ্তর, বাংলাদেশ',
+  },
+};
+
 // Every destination is a route, never a record. The previous version linked
-// straight at `rc-001`, `vr-001` and `m-v8-rc2` — identifiers from a fixture
-// file — so the navigation broke the moment the world came from the ledger
+// straight at `rc-001`, `vr-001` and `m-v8-rc2` (identifiers from a fixture
+// file), so the navigation broke the moment the world came from the ledger
 // instead. Index pages choose their own subject from what actually exists.
 //
 // The labels are the words the job is already done in, not the words this
-// product would like to teach. Two rounds of that were needed. The first set —
-// Loom floor, Bolts, The bench, The chamber, Accumulator — was a vocabulary the
+// product would like to teach. Two rounds of that were needed. The first set
+// (Loom floor, Bolts, The bench, The chamber, Accumulator) was a vocabulary the
 // product invented outright. The second was plainer and still asked the reader
 // to hold the product's own model of itself: "Check a value" is not a thing
 // anybody sets out to do, "Check for gaps" names a fault rather than the task,
 // and "Ledger" is the name of the machinery rather than of what is on it.
 //
 // So: a factory uploads documents and shares them. A buyer requests documents,
-// verifies them, and checks a month is complete. Everyone can open the
-// transaction history. Those are the sentences people already say.
+// verifies them, and checks a month is complete. Everyone can open Stakeholder
+// sync and the transaction history. Those are the sentences people already say.
 const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }[]> = {
   factory: [
     { to: '/factory/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -43,6 +106,7 @@ const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }
     // of putting it there, which every finance and compliance team already
     // calls closing the month.
     { to: '/periods', label: 'Month-end closing', icon: CalendarCheck },
+    { to: '/enterprise/sync', label: 'Stakeholder sync', icon: ArrowLeftRight },
     { to: '/ledger', label: 'Transaction history', icon: Boxes },
   ],
   buyer: [
@@ -51,6 +115,7 @@ const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }
     // buyer is doing here is confirming a month is complete.
     { to: '/periods', label: 'Monthly completeness', icon: CalendarCheck },
     { to: '/verify', label: 'Verify a document', icon: ShieldCheck },
+    { to: '/enterprise/sync', label: 'Stakeholder sync', icon: ArrowLeftRight },
     { to: '/ledger', label: 'Transaction history', icon: Boxes },
   ],
   auditor: [
@@ -61,6 +126,7 @@ const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }
     { to: '/factory/records', label: 'All documents', icon: FileStack },
     { to: '/periods', label: 'Monthly completeness', icon: CalendarCheck },
     { to: '/verify', label: 'Verify a document', icon: ShieldCheck },
+    { to: '/enterprise/sync', label: 'Stakeholder sync', icon: ArrowLeftRight },
     { to: '/ledger', label: 'Transaction history', icon: Boxes },
   ],
   consortium: [
@@ -68,6 +134,7 @@ const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }
     { to: '/model/gate', label: 'AI model approvals', icon: KeyRound },
     { to: '/model/registry', label: 'AI model history', icon: GitBranch },
     { to: '/anchor', label: 'Tamper check', icon: Binary },
+    { to: '/enterprise/sync', label: 'Stakeholder sync', icon: ArrowLeftRight },
     { to: '/ledger', label: 'Transaction history', icon: Boxes },
   ],
   regulator: [
@@ -75,6 +142,7 @@ const NAV: Record<RoleId, { to: string; label: string; icon: typeof LayoutGrid }
     // Consortium-wide facts about the ledger, naming no document. The observer
     // may read these; it may not read a commitment, a grant or a record.
     { to: '/anchor', label: 'Tamper check', icon: Binary },
+    { to: '/enterprise/sync', label: 'Stakeholder sync', icon: ArrowLeftRight },
     { to: '/ledger', label: 'Transaction history', icon: Boxes },
   ],
 };
@@ -85,15 +153,16 @@ const TABBABLE = 'a[href],button:not([disabled])';
  * The application shell.
  *
  * Navigation is role-scoped, and the API refuses anything the navigation does
- * not offer — the two agree, which is the point.
+ * not offer: the two agree, which is the point.
  *
  * Below 1024px the sidebar becomes a drawer with a real top bar above it. The
- * previous arrangement — a lone burger pinned into the top-right whitespace,
- * with an unlabelled 22px ledger strip above it — was two orphans rather than a
+ * previous arrangement (a lone burger pinned into the top-right whitespace,
+ * with an unlabelled 22px ledger strip above it) was two orphans rather than a
  * navigation pattern.
  */
 export function Shell() {
   const { role, signOut } = useSession();
+  const { isBn, tr } = useLang();
   const { pathname } = useLocation();
   const compact = useBelow(1024);
   const [open, setOpen] = useState(false);
@@ -146,6 +215,10 @@ export function Shell() {
 
   const items = NAV[role.id];
   const modal = compact && open;
+  const bnMeta = ROLE_META_BN[role.id];
+  const roleLabel = isBn ? bnMeta.label : role.label;
+  const rolePerson = isBn ? bnMeta.person : role.person;
+  const roleOrg = isBn ? bnMeta.org : role.org;
 
   return (
     <div className={`shellwrap shellwrap--${role.id}`}>
@@ -158,13 +231,18 @@ export function Shell() {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="shellnav"
-          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-label={
+            open
+              ? tr('Close navigation', 'মেনু বন্ধ করুন')
+              : tr('Open navigation', 'মেনু খুলুন')
+          }
         >
           {open ? <X size={19} strokeWidth={1.75} /> : <Menu size={19} strokeWidth={1.75} />}
         </button>
 
         <NavLink to="/" className="topbar__wordmark">Breadcrumbs</NavLink>
 
+        <LangSwitch dark />
         <ChainStatus variant="bar" />
       </header>
 
@@ -175,12 +253,15 @@ export function Shell() {
         ref={drawer}
         className={`nav grain ${open ? 'is-open' : ''}`}
         {...(modal
-          ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation' }
-          : { 'aria-label': 'Main' })}
+          ? { role: 'dialog', 'aria-modal': true, 'aria-label': tr('Navigation', 'নেভিগেশন') }
+          : { 'aria-label': tr('Main', 'প্রধান মেনু') })}
       >
         <div className="nav__brand">
-          <NavLink to="/" className="nav__wordmark">Breadcrumbs</NavLink>
-          <p className="stamp-type nav__instrument">{role.label}</p>
+          <div className="nav__brandrow">
+            <NavLink to="/" className="nav__wordmark">Breadcrumbs</NavLink>
+            <LangSwitch dark />
+          </div>
+          <p className="stamp-type nav__instrument">{roleLabel}</p>
         </div>
 
         <ul className="nav__list">
@@ -191,7 +272,7 @@ export function Shell() {
                 className={({ isActive }) => `nav__item ${isActive ? 'is-active' : ''}`}
               >
                 <Icon size={16} strokeWidth={1.75} />
-                {label}
+                {isBn ? (NAV_LABEL_BN[label] ?? label) : label}
               </NavLink>
             </li>
           ))}
@@ -203,14 +284,14 @@ export function Shell() {
         <div className="nav__foot">
           <DetailToggle dark />
           <div className="nav__who">
-            <p className="nav__person">{role.person}</p>
-            <p className="small nav__org">{role.org}</p>
+            <p className="nav__person">{rolePerson}</p>
+            <p className="small nav__org">{roleOrg}</p>
             {/* The network identity is a string an operator needs and nobody
                 else has any use for. */}
             <Tech><p className="mono nav__msp">{role.mspId}</p></Tech>
           </div>
           <button type="button" className="nav__out" onClick={signOut}>
-            <LogOut size={14} strokeWidth={1.75} /> Sign out
+            <LogOut size={14} strokeWidth={1.75} /> {tr('Sign out', 'সাইন আউট')}
           </button>
         </div>
       </nav>

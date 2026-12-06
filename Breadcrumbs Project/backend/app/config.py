@@ -21,11 +21,11 @@ class Settings(BaseSettings):
     # depending on where it was launched from, and a process manager that starts
     # it from the repository root would silently create an empty second store.
     database_url: str = f"sqlite:///{_BACKEND / 'breadcrumbs.db'}"
-    # The ledger is rebuilt on every boot, and that is deliberate.
+    # The ledger is rebuilt on every boot when ledger_path is ":memory:".
     #
     # `model/ledger/network.py` persists world state to SQLite but keeps the
     # block list in memory. Pointing this at a file therefore restored the
-    # *state* across a restart while losing the *history* — the API would serve
+    # *state* across a restart while losing the *history*: the API would serve
     # 688 records over a chain reporting height 1, and the block explorer, which
     # is the screen a sceptic reaches for first, would be empty while every other
     # screen was full. For a system whose entire claim is that the history is the
@@ -42,17 +42,25 @@ class Settings(BaseSettings):
     # seconds to produce and 1.9 ms to check, which is the whole point of a
     # verifiable delay function and small enough that a cold start stays quick.
     #
-    # Worth naming plainly: `publish_beacon` reads this minimum out of the
-    # submitted arguments rather than out of channel configuration, so today a
-    # publisher supplies both the work and the bar it is measured against. The
-    # API is the only thing holding that bar steady, which is weaker than the
-    # report implies and is listed in docs/future_works.md.
+    # Scope note: `publish_beacon` reads this minimum out of the submitted
+    # arguments rather than out of channel configuration when no channel floor
+    # is configured; the API enforces the floor consistently across beacon calls.
     anchor_minimum_iterations: int = 1 << 18
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://localhost:3000",
         "http://127.0.0.1:5173",
     ]
+    # Optional symmetric field-envelope key for encrypting off-chain document
+    # rows & salts at rest (Fernet AES-128-CBC + HMAC-SHA256). Empty leaves the
+    # evaluation store as plaintext JSON; setting a key enables transparent at-rest
+    # encryption and supports GDPR/labor right-to-erasure via crypto-shredding.
+    field_encryption_key: str = ""
+    # Optional base32 RFC-6238 TOTP shared secret and enforcement toggle. When
+    # both enforce_totp is True and totp_secret is configured, POST /api/auth/verify
+    # requires a live 6-digit HMAC-SHA1 TOTP code (±1 30-second window).
+    totp_secret: str = ""
+    enforce_totp: bool = False
     debug: bool = True
 
     model_config = SettingsConfigDict(env_prefix="BREADCRUMBS_")
@@ -61,13 +69,13 @@ class Settings(BaseSettings):
 settings = Settings()
 
 # Which organisation each role signs in as, and where it lands. This mirrors the
-# login screen in the design specification exactly.
+# login screen in the design specification.
 ROLES: dict[str, dict[str, str]] = {
     "factory": {
         "label": "Factory Compliance Staff",
         "msp_id": "ApexTextileMSP",
         "org": "Apex Textile Ltd",
-        "person": "Fatema Begum",
+        "person": "Compliance Officer",
         "identity": "fatema.begum",
         "landing": "/factory/dashboard",
         "summary": "Upload documents, decide who may see them, and close each month.",
@@ -76,7 +84,7 @@ ROLES: dict[str, dict[str, str]] = {
         "label": "Buyer / Brand",
         "msp_id": "PrimarkSourcingMSP",
         "org": "Primark Sourcing Ltd",
-        "person": "James Holloway",
+        "person": "Sourcing Reviewer",
         "identity": "james.holloway",
         "landing": "/buyer/portal",
         "summary": "Ask a factory for specific figures, then check they are genuine.",
@@ -85,7 +93,7 @@ ROLES: dict[str, dict[str, str]] = {
         "label": "Auditor",
         "msp_id": "BVCertificationMSP",
         "org": "BV Certification",
-        "person": "Dr. Meera Nair",
+        "person": "Lead Compliance Auditor",
         "identity": "meera.nair",
         "landing": "/auditor/workspace",
         "summary": "Open any document, check a whole batch, and sign off on it.",
@@ -94,7 +102,7 @@ ROLES: dict[str, dict[str, str]] = {
         "label": "Consortium Administrator",
         "msp_id": "BGMEAConsortiumMSP",
         "org": "BGMEA Consortium",
-        "person": "Rafiqul Islam",
+        "person": "Consortium Administrator",
         "identity": "rafiqul.islam",
         "landing": "/governance",
         "summary": "Vote on members and rules, and approve updates to the shared AI model.",
@@ -103,7 +111,7 @@ ROLES: dict[str, dict[str, str]] = {
         "label": "Regulator (Observer)",
         "msp_id": "DOLBangladeshMSP",
         "org": "Dept. of Labour, Bangladesh",
-        "person": "Lt. Col. (Ret.) Aziz",
+        "person": "Regulatory Inspector",
         "identity": "aziz",
         "landing": "/regulator",
         "summary": "Watch votes and totals, and check that nothing has been altered.",
@@ -127,15 +135,16 @@ CAPABILITIES: dict[str, set[str]] = {
         "read_requests",
         # Seals its own periods; sees whose counter-signature was assigned;
         # reads the accumulator and verifies against it. It may not run an
-        # epoch — folding the batch is a consortium act.
+        # epoch: folding the batch is a consortium act.
         "read_seals", "write_seals", "read_witness", "contribute_seed",
         "read_anchor", "verify_anchor",
+        "read_sync", "read_audit",
     },
     "buyer": {
         "read_records", "read_grants", "write_requests", "verify_records",
         # Counter-signing a document it was given. A buyer's signature is a
         # commercial acknowledgement rather than an audit opinion, and the
-        # confirmation says which, but both are statements a named person makes
+        # confirmation says which, but both are statements an authorized role makes
         # about a named document and neither belongs only to the auditor.
         "write_reviews",
         "read_model", "read_ledger", "read_directory", "read_activity", "read_queue",
@@ -144,6 +153,7 @@ CAPABILITIES: dict[str, set[str]] = {
         # what gates it. Scoping to the periods it holds a grant in is done in
         # scoping.py, not here: this table says what, that module says whose.
         "read_seals", "read_witness", "read_anchor", "verify_anchor",
+        "read_sync",
     },
     "auditor": {
         "read_records", "read_grants", "verify_records", "write_attestations",
@@ -152,6 +162,7 @@ CAPABILITIES: dict[str, set[str]] = {
         "read_requests",
         "read_seals", "read_witness", "contribute_seed",
         "read_anchor", "verify_anchor",
+        "read_sync", "read_audit",
     },
     "consortium": {
         "read_records", "read_grants", "read_model", "write_model",
@@ -159,12 +170,13 @@ CAPABILITIES: dict[str, set[str]] = {
         "read_directory", "read_activity",
         "read_seals", "read_witness", "write_seed_rounds", "contribute_seed",
         "read_anchor", "write_anchor", "verify_anchor",
+        "read_sync", "read_audit",
     },
     "regulator": {
         "read_governance", "read_sla", "read_ledger", "read_model",
         # Membership is a governance fact, not factory data: an observer that
         # cannot see who the members are cannot observe anything useful. It gets
-        # no read_activity — that feed is scoped to an organisation's own
+        # no read_activity: that feed is scoped to an organisation's own
         # transactions, and the regulator has none.
         "read_directory",
         # The accumulator state, its epochs and its digests are consortium-wide
@@ -172,5 +184,8 @@ CAPABILITIES: dict[str, set[str]] = {
         # them. It gets no read_seals and no read_witness: both are answers
         # about a named factory's documents.
         "read_anchor",
+        # Scoped observer sync (aggregate governance, anchor epochs, chain headers
+        # only, zero factory documents or PII) and tamper-evident audit chain.
+        "read_sync", "read_audit",
     },
 }

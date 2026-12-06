@@ -49,10 +49,7 @@
 }
 
 /* -- the owner's side of the completeness check ---------------------------- */
-/* Same two columns as the verifier's panel, because it is the same period seen
-   from the other end: the records on the left, the reckoning on the right. What
-   it is not is a verdict — a factory reading this is doing bookkeeping, not
-   being judged, so nothing here is green or red. */
+/* Two columns: committed records on the left, counterparty breakdown on the right. */
 .whoholds {
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
@@ -60,9 +57,6 @@
   align-items: start;
 }
 
-/* The share form is a form, not a footnote to the list beside it. While it is
-   open the layout goes to one column: ten tick boxes in a 340px gutter are ten
-   tick boxes nobody can read. */
 .whoholds.is-sharing { grid-template-columns: 1fr; }
 
 @media (max-width: 900px) {
@@ -84,10 +78,6 @@
 }
 .whoholds__id:last-child { border-bottom: 0; }
 .whoholds__to { color: var(--ink-quiet); white-space: nowrap; }
-/* Not shared is the ordinary state of a factory's own record, so it is not
-   coloured like a fault. Twenty-seven red rows because one record went out is
-   an alarm about nothing; the asymmetry that matters belongs on the buyer's
-   screen, where a short disclosure is actually a finding. */
 
 .whoholds__panel {
   padding: 20px 22px;
@@ -127,7 +117,6 @@
 
 .whoholds__who { font-weight: 500; min-width: 148px; }
 .whoholds__of { font-size: 15px; }
-/* A shortfall is a fact about a disclosure, not a fault. Ochre, not madder. */
 .whoholds__row.is-short .whoholds__of { color: var(--brass-ink); }
 .whoholds__gap { color: var(--ink-quiet); }
 
@@ -137,9 +126,6 @@
   margin: var(--s4) 0 0;
 }
 
-/* The record the buyer will find missing, made actionable. Naming a gap and
-   offering no way to close it is the same fault as a banner describing a door
-   that is not there. */
 .whoholds__disclose {
   border: 0;
   background: none;
@@ -167,11 +153,7 @@
 .whoholds__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 @media (max-width: 560px) { .whoholds__pair { grid-template-columns: 1fr; } }
 
-/* -- closed months, as a list ----------------------------------------------
- * A grid of thirty identical cards is wallpaper. The factory scans this for
- * two things: which months are closed, and which it has had to correct. Both
- * are one line, and only the corrections are worth opening.
- */
+/* -- closed months, as a list ---------------------------------------------- */
 .closed {
   list-style: none;
   border: 1px solid var(--rule);
@@ -228,15 +210,9 @@
   .closed__count, .closed__clean, .closed__fixes { text-align: left; }
 }
 
-/* What this month holds, said once at the top rather than inferred from the
-   colour of twenty-eight rows. */
 .whoholds__summary { color: var(--ink-quiet); margin-bottom: var(--s3); }
 
-/* -- sharing with several parties at once ----------------------------------
- * A permission still covers one column for one organisation. This is only
- * about issuing several of them in one action, so the form keeps saying how
- * many separate permissions it is about to write.
- */
+/* -- sharing with several parties at once ---------------------------------- */
 .whoholds__set { border: 0; padding: 0; margin: 0 0 var(--s4); }
 
 .whoholds__grid {
@@ -263,9 +239,6 @@
 .whoholds__tick:hover { color: var(--brass-ink); }
 
 .whoholds__blocked { color: var(--ink-quiet); margin-top: var(--s2); }
-/* Renamed from .whoholds__count, which was already the 40px figure in the
-   panel opposite — one class, two elements, and the second silently repainted
-   the first brass and moved it. */
 .whoholds__tally { color: var(--brass-ink); margin-bottom: var(--s3); }
 
 .whoholds__partial {
@@ -276,13 +249,7 @@
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 
-/* -- finding one document in a month --------------------------------------
- * Twenty-eight rows of `doc-ash-w2-008882` with no search is a filing cabinet
- * with the labels facing the wall. The identifier stays on every row — it is
- * what the grants and receipts name — but it is now the second line, under
- * something a person can actually read.
- */
-
+/* -- finding one document in a month -------------------------------------- */
 .whoholds__tools {
   display: flex;
   flex-wrap: wrap;
@@ -329,3 +296,111 @@
 .drawer__panel .whoholds__formrow { margin: 0; }
 
 .drawer__panel .whoholds__grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+/* -- Reopened Period 3-Step Amendment & Re-Seal Workflow ------------------- */
+.periods__reopened {
+  margin-bottom: var(--s6);
+  padding: var(--s5);
+  border: 1px solid var(--brass-30);
+  border-radius: var(--r-md);
+  background: var(--ochre-wash);
+}
+
+.periods__reohead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.periods__reohead svg {
+  color: var(--ochre);
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.periods__reotitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.periods__reolist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.periods__reocard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  padding: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--calico);
+}
+
+.periods__reoinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.periods__reotop {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+.periods__reoactions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+.periods__amendform {
+  display: grid;
+  gap: var(--s4);
+}
+
+.periods__amendwarn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-left: 2px solid var(--ochre);
+  background: var(--ochre-wash);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.periods__amendlist {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--calico);
+}
+
+.periods__amenditem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.periods__amenditem input {
+  accent-color: var(--brass);
+  margin-top: 3px;
+}

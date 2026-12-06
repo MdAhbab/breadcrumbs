@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { api, type Block, type Channel } from '../lib/api';
-import { commas, shortHash } from '../lib/format';
-import { DUR } from '../lib/motion';
 import { useDetail } from '../lib/detail';
+import { commas, shortHash } from '../lib/format';
+import { useLang } from '../lib/i18n';
+import { DUR } from '../lib/motion';
 import { useApi } from '../lib/useApi';
 import { useReducedMotion } from '../lib/useMotionPref';
 import { Tech } from './Tech';
@@ -18,8 +19,8 @@ const POLL_MS = 10_000;
 /**
  * The state of the chain, as a control.
  *
- * A row of ticks accumulating toward the head — one per block, brightest at the
- * newest end — under a single word for whether the chain still checks out.
+ * A row of ticks accumulating toward the head (one per block, brightest at the
+ * newest end) under a single word for whether the chain still checks out.
  *
  * "Ledger height 1,247" is a true statement that answers no question a buyer,
  * an auditor or a factory manager has. What they want to know is whether the
@@ -29,12 +30,13 @@ const POLL_MS = 10_000;
  * The height is the real height, polled from `/api/ledger/channels`, and the
  * weave-in pulse fires only when it genuinely changes. It used to increment on
  * a timer with a random interval, which made the one element in the product
- * that claimed to be live the one element that was purely decorative — and it
+ * that claimed to be live the one element that was purely decorative, and it
  * would have kept counting merrily upward with the API switched off.
  */
 export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
   const reduced = useReducedMotion();
   const { technical } = useDetail();
+  const { tr } = useLang();
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [tick, setTick] = useState(0);
@@ -70,15 +72,21 @@ export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
 
   const ticks = variant === 'nav' ? 30 : 12;
   const unreachable = chain.error !== null;
-  const shown = height === null ? 'unknown' : commas(height);
+  const shown = height === null ? tr('unknown', 'অজানা') : commas(height);
 
   // Plain: the answer. Technical: the measurement behind it.
   const label = technical
-    ? (variant === 'nav' ? 'Ledger height' : 'Height')
-    : 'Ledger';
+    ? (variant === 'nav' ? tr('Ledger height', 'লেজার ব্লক সংখ্যা') : tr('Height', 'ব্লক'))
+    : tr('Ledger', 'লেজার');
   const value = technical
     ? shown
-    : unreachable ? 'Offline' : height === null ? 'Checking' : verified ? 'Verified' : 'Check failed';
+    : unreachable
+      ? tr('Offline', 'অফলাইন')
+      : height === null
+        ? tr('Checking', 'যাচাই হচ্ছে')
+        : verified
+          ? tr('Verified', 'যাচাইকৃত')
+          : tr('Check failed', 'যাচাই ব্যর্থ');
 
   return (
     <>
@@ -91,8 +99,14 @@ export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
         aria-haspopup="dialog"
         aria-label={
           unreachable
-            ? 'The ledger is not answering. Show details.'
-            : `Ledger ${verified ? 'verified' : 'not verified'}, ${shown} blocks. Show recent entries.`
+            ? tr(
+                'The ledger is not answering. Show details.',
+                'লেজার সাড়া দিচ্ছে না। বিস্তারিত দেখুন।',
+              )
+            : tr(
+                `Ledger ${verified ? 'verified' : 'not verified'}, ${shown} blocks. Show recent entries.`,
+                `লেজার ${verified ? 'যাচাইকৃত' : 'অযাচাইকৃত'}, ${shown}টি ব্লক। সাম্প্রতিক এন্ট্রি দেখুন।`,
+              )
         }
       >
         <span className="chainstat__meta">
@@ -123,16 +137,22 @@ export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
       </button>
 
       {open && (
-        <Modal label="Recent blocks" onClose={() => setOpen(false)}>
+        <Modal label={tr('Recent blocks', 'সাম্প্রতিক ব্লকসমূহ')} onClose={() => setOpen(false)}>
           <ModalHead
             eyebrow={
               unreachable
-                ? 'the API is not answering'
+                ? tr('the API is not answering', 'API সাড়া দিচ্ছে না')
                 : technical
-                  ? `height ${shown} · chain ${verified ? 'verified' : 'NOT verified'}`
-                  : `${verified ? 'Every entry checks out' : 'An entry did not check out'} · ${shown} in total`
+                  ? tr(
+                      `height ${shown} · chain ${verified ? 'verified' : 'NOT verified'}`,
+                      `ব্লক ${shown} · চেইন ${verified ? 'যাচাইকৃত' : 'যাচাই ব্যর্থ'}`,
+                    )
+                  : tr(
+                      `${verified ? 'Every entry checks out' : 'An entry did not check out'} · ${shown} in total`,
+                      `${verified ? 'প্রতিটি এন্ট্রি সঠিক আছে' : 'একটি এন্ট্রিতে অমিল পাওয়া গেছে'} · মোট ${shown}টি`,
+                    )
             }
-            title="What was written recently"
+            title={tr('What was written recently', 'সাম্প্রতিক লেজার এন্ট্রি')}
             onClose={() => setOpen(false)}
           />
           <div className="modal__body">
@@ -146,10 +166,12 @@ export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
                     <li key={b.number} className="chainstat__row">
                       <span className="mono chainstat__num">#{commas(b.number)}</span>
                       <span className="chainstat__cc">
-                        {tx ? (technical ? tx.chaincode : tx.function.replace(/_/g, ' ')) : 'setup'}
+                        {tx
+                          ? (technical ? tx.chaincode : tx.function.replace(/_/g, ' '))
+                          : tr('setup', 'সেটআপ')}
                       </span>
                       <span className={`chainstat__flag ${!tx || tx.valid ? 'ok' : 'bad'}`}>
-                        {!tx || tx.valid ? 'valid' : 'invalid'}
+                        {!tx || tx.valid ? tr('valid', 'সঠিক') : tr('invalid', 'অবৈধ')}
                       </span>
                       <Tech><span className="mono chainstat__hash">{shortHash(b.block_hash)}</span></Tech>
                     </li>
@@ -157,17 +179,23 @@ export function ChainStatus({ variant = 'nav' }: { variant?: 'nav' | 'bar' }) {
                 })}
               </ul>
             ) : (
-              <p className="chainstat__note">Loading…</p>
+              <p className="chainstat__note">{tr('Loading...', 'লোড হচ্ছে...')}</p>
             )}
           </div>
           <footer className="modal__foot">
             <span className="small chainstat__note">
               {verified
-                ? 'Every entry was re-checked. Nothing was altered.'
-                : 'The re-check failed. Something may have been altered.'}
+                ? tr(
+                    'Every entry was re-checked. Nothing was altered.',
+                    'প্রতিটি এন্ট্রি পুনরায় যাচাই করা হয়েছে। কোনো তথ্য পরিবর্তিত হয়নি।',
+                  )
+                : tr(
+                    'The re-check failed. Something may have been altered.',
+                    'পুনঃযাচাই ব্যর্থ হয়েছে। কোনো তথ্য পরিবর্তিত হয়ে থাকতে পারে।',
+                  )}
             </span>
             <Link to="/ledger" className="btn btn--primary btn--sm" onClick={() => setOpen(false)}>
-              Open the transaction history <ArrowUpRight size={14} />
+              {tr('Open the transaction history', 'লেনদেন ইতিহাস খুলুন')} <ArrowUpRight size={14} />
             </Link>
           </footer>
         </Modal>

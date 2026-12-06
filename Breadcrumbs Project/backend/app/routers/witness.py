@@ -65,21 +65,24 @@ def witness_requirement(record_id: str, user: CurrentUser) -> dict:
     if record is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"no record {record_id}")
 
+    witnessed_under_round = record.get("witnessed_under_round")
+    query_args = {
+        "record_id": record_id,
+        "record_type": record["record_type"],
+        "owner_msp": record["owner_msp"],
+    }
+    if witnessed_under_round:
+        query_args["round_id"] = witnessed_under_round
+
     requirement = ledger.query(
         DOCUMENT_CHANNEL, "doccustody", "witness_requirement",
-        {
-            "record_id": record_id,
-            "record_type": record["record_type"],
-            "owner_msp": record["owner_msp"],
-        },
+        query_args,
         user.role,
     )
-    # `witness_requirement` answers for the round that is active *now*, because
-    # the contract has no historical view of its own rounds. A record committed
-    # before the consortium adopted the rule therefore comes back as "required"
-    # with no attestations, which reads on screen as an assigned witness having
-    # refused to sign. It is not: nothing was required of it. The comparison
-    # below is what lets the interface tell those two apart.
+    # A record committed before the consortium adopted the witness rule carries
+    # `witnessed_under_round = None`, so querying the active round shows what is
+    # currently in force while `predates_rule` separates pre-rule records from
+    # unsigned post-rule ones.
     round_opened_at = ""
     if requirement.get("round_id"):
         rnd = ledger.query(
@@ -95,6 +98,7 @@ def witness_requirement(record_id: str, user: CurrentUser) -> dict:
         # The gap between the two is the interesting part and the UI shows it.
         "attestations": record.get("attestations", []),
         "attested_by": record.get("witnesses", []),
+        "witnessed_under_round": witnessed_under_round,
         "committed_at": committed_at,
         "round_opened_at": round_opened_at,
         "predates_rule": bool(

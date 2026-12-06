@@ -43,6 +43,10 @@ class ReadKey:
     def to_dict(self) -> dict[str, Any]:
         return {"key": self.key, "version": self.version}
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ReadKey:
+        return cls(key=data["key"], version=int(data["version"]))
+
 
 @dataclass
 class WriteKey:
@@ -53,6 +57,10 @@ class WriteKey:
 
     def to_dict(self) -> dict[str, Any]:
         return {"key": self.key, "value": self.value}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> WriteKey:
+        return cls(key=data["key"], value=data["value"])
 
 
 @dataclass
@@ -77,6 +85,10 @@ class RangeRead:
 
     def to_dict(self) -> dict[str, str]:
         return {"prefix": self.prefix, "digest": self.digest}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> RangeRead:
+        return cls(prefix=data["prefix"], digest=data["digest"])
 
 
 @dataclass
@@ -103,6 +115,15 @@ class Endorsement:
             "certificate_pem": self.certificate_pem,
             "signature": self.signature,
         }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Endorsement:
+        return cls(
+            msp_id=data["msp_id"],
+            identity_id=data["identity_id"],
+            certificate_pem=data["certificate_pem"],
+            signature=data["signature"],
+        )
 
 
 @dataclass
@@ -153,6 +174,23 @@ class Transaction:
         d["tx_id"] = self.tx_id
         d["endorsements"] = [e.to_dict() for e in self.endorsements]
         return d
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Transaction:
+        return cls(
+            channel=data["channel"],
+            chaincode=data["chaincode"],
+            function=data["function"],
+            args=data["args"],
+            submitter=data["submitter"],
+            timestamp=data["timestamp"],
+            read_set=[ReadKey.from_dict(r) for r in data.get("read_set", [])],
+            write_set=[WriteKey.from_dict(w) for w in data.get("write_set", [])],
+            range_set=[RangeRead.from_dict(r) for r in data.get("range_set", [])],
+            endorsements=[Endorsement.from_dict(e) for e in data.get("endorsements", [])],
+            response=data.get("response"),
+            nonce=data.get("nonce", ""),
+        )
 
 
 def _merkle_root(hashes: list[str]) -> str:
@@ -209,6 +247,16 @@ class Block:
             "block_hash": self.block_hash,
             "transactions": [t.to_dict() for t in self.transactions],
         }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Block:
+        return cls(
+            number=int(data["number"]),
+            previous_hash=data["previous_hash"],
+            transactions=[Transaction.from_dict(t) for t in data.get("transactions", [])],
+            proposer=data["proposer"],
+            timestamp=data["timestamp"],
+        )
 
 
 def genesis_block(channel: str, config: dict[str, Any], timestamp: str) -> Block:

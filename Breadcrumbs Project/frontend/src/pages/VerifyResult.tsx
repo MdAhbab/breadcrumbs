@@ -7,38 +7,20 @@ import { Result } from '../components/states';
 import { Tech } from '../components/Tech';
 import { Disclosure, LedgerRow, Seal } from '../components/ui';
 import {
-  api, recordLabel, shortMsp,
+  api, shortMsp,
   type Grant, type LedgerRecord, type PublicReceipt,
 } from '../lib/api';
 import { commas, dateTime, longDate, period } from '../lib/format';
+import { recordLabelLocalized, useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useApi } from '../lib/useApi';
 import { useFieldLabel } from '../lib/useFieldLabel';
 import './verify.css';
 
 /**
- * One object on a clean field.
- *
- * This is the product's thesis in one screen, and it is governed by the
- * five-second test: someone who does not know what a hash is must be able to
- * answer "is this genuine?" before they have finished arriving. So the verdict
- * is one plain sentence and every piece of cryptography is collapsed beneath a
- * disclosure. Nothing technical competes with the answer.
- *
- * Two ways in, and they are deliberately not the same:
- *
- *   * With a receipt identifier, and no account. Anyone can check that a
- *     disclosure was proved against the root its owner committed. The *value*
- *     is not shown, because it was released to one counterparty under a grant
- *     covering one field, and republishing it to anyone holding a receipt id
- *     would undo the disclosure model this whole product is about.
- *   * Signed in as the party that holds the grant. Then the proof is run live
- *     and the figure is on screen, because it was disclosed to you.
- *
- * The previous version showed a hardcoded value with a toggle that flipped
- * between a designed success and a designed failure. Both outcomes are still
- * reachable — but now by verifying something that passes and something that
- * does not.
+ * Document and receipt prover:
+ * - Public receipt URL (`/verify/:id`): checks receipt root against the ledger without exposing private values.
+ * - Signed-in view (`/verify`): opens granted/readable documents and runs live row-level Merkle proofs.
  */
 export default function VerifyResult() {
   const { id } = useParams();
@@ -46,15 +28,6 @@ export default function VerifyResult() {
   return id ? <FromReceipt id={id} /> : <LiveProof signedIn={role !== null} />;
 }
 
-/**
- * Where "back" goes.
- *
- * This screen is reachable with an account and without one, and the way out
- * should match the way in. A visitor holding a receipt belongs on the landing
- * page; somebody signed in arrived from their own workspace and expects to be
- * returned to it rather than dropped on the page that explains the product to
- * strangers.
- */
 function useWayBack(): { to: string; label: string } {
   const { role } = useSession();
   return role
@@ -62,12 +35,6 @@ function useWayBack(): { to: string; label: string } {
     : { to: '/', label: 'Breadcrumbs' };
 }
 
-/**
- * The strip above the page, with the way back.
- *
- * Signed in, the sidebar is already on screen and already says where "back"
- * is, so a second navigation bar would be two answers to one question.
- */
 function Bar({ children }: { children?: React.ReactNode }) {
   const { role } = useSession();
   const back = useWayBack();
@@ -80,15 +47,8 @@ function Bar({ children }: { children?: React.ReactNode }) {
   );
 }
 
-/**
- * Where a receipt gets typed in.
- *
- * "If somebody gave you a receipt link, you can check it" used to be followed
- * by a sign-in button and nothing else, so the one thing this screen offered a
- * visitor without an account could not be done from it. A whole pasted link
- * works as well as the bare identifier.
- */
 function ReceiptLookup() {
+  const { tr } = useLang();
   const navigate = useNavigate();
   const [value, setValue] = useState('');
   const receipt = value.trim().replace(/\/+$/, '').split('/').pop() ?? '';
@@ -100,7 +60,9 @@ function ReceiptLookup() {
 
   return (
     <form className="receiptbox" onSubmit={submit}>
-      <label className="receiptbox__label" htmlFor="receipt">Receipt number or link</label>
+      <label className="receiptbox__label" htmlFor="receipt">
+        {tr('Receipt number or link', 'রিসিট নম্বর বা লিংক')}
+      </label>
       <div className="receiptbox__row">
         <input
           id="receipt"
@@ -112,11 +74,14 @@ function ReceiptLookup() {
           spellCheck={false}
         />
         <button type="submit" className="btn btn--primary btn--md" disabled={!receipt}>
-          <Search size={15} /> Check it
+          <Search size={15} /> {tr('Check it', 'যাচাই করুন')}
         </button>
       </div>
       <p className="small receiptbox__note">
-        You get a receipt when you check a figure. It shows the result, not the figure.
+        {tr(
+          'Checking any row produces a receipt. Public lookup confirms the match without revealing private figures.',
+          'যেকোনো সারি যাচাই করলে রিসিট তৈরি হয়। পাবলিক যাচাইয়ে গোপন সংখ্যা না দেখিয়েই সত্যতা নিশ্চিত হয়।',
+        )}
       </p>
     </form>
   );
@@ -124,17 +89,23 @@ function ReceiptLookup() {
 
 /* -- the public path ------------------------------------------------------ */
 function FromReceipt({ id }: { id: string }) {
+  const { lang, tr } = useLang();
   const query = useApi(() => api.receipt(id), [id]);
   const labelOf = useFieldLabel();
 
   return (
     <div className="lb">
       <Bar>
-        <Link to="/verify" className="lb__toggle small">check something else</Link>
+        <Link to="/verify" className="lb__toggle small">
+          {tr('Check something else', 'অন্য রিসিট যাচাই করুন')}
+        </Link>
       </Bar>
 
       <main className="lb__main">
-        <Result query={query} pendingLabel="Looking the receipt up on the ledger">
+        <Result
+          query={query}
+          pendingLabel={tr('Looking up the receipt on the ledger', 'লেজারে রিসিট খোঁজা হচ্ছে')}
+        >
           {(data: PublicReceipt) => {
             const ok = data.root_matches && data.receipt.result === 'match';
             return (
@@ -146,23 +117,20 @@ function FromReceipt({ id }: { id: string }) {
                   <div>
                     <h1 className="verdictbar__head">
                       {ok
-                        ? 'Checked. This value is real.'
-                        : 'The check failed. Do not rely on this document.'}
+                        ? tr('Verified. This receipt matches the ledger.', 'যাচাইকৃত। এই রিসিটটি আসল।')
+                        : tr('Verification failed. Do not rely on this document.', 'যাচাই ব্যর্থ হয়েছে। এই নথির ওপর নির্ভর করবেন না।')}
                     </h1>
                     <p className="lead verdictbar__body">
                       {ok ? (
-                        <>
-                          The value was checked against the fingerprint{' '}
-                          {data.record ? shortMsp(data.record.owner_msp) : 'the owner'} published
-                          on {data.record ? longDate(data.record.committed_at) : 'the ledger'},
-                          and it matches. Nothing has been altered since.
-                        </>
+                        tr(
+                          `Checked against the fingerprint ${data.record ? shortMsp(data.record.owner_msp) : 'the owner'} published on ${data.record ? longDate(data.record.committed_at) : 'the ledger'}. Nothing has changed since.`,
+                          `${data.record ? shortMsp(data.record.owner_msp) : 'মালিক'} কর্তৃক ${data.record ? longDate(data.record.committed_at) : 'লেজারে'} প্রকাশিত ফিঙ্গারপ্রিন্টের সাথে এটি হুবহু মিলেছে। এরপর কোনো পরিবর্তন হয়নি।`,
+                        )
                       ) : (
-                        <>
-                          The fingerprint on this receipt is not the one on the ledger.
-                          The document or the receipt was changed. Do not treat this as
-                          evidence.
-                        </>
+                        tr(
+                          'The fingerprint on this receipt does not match the ledger root. Do not treat this as valid evidence.',
+                          'এই রিসিটের ফিঙ্গারপ্রিন্ট লেজারের সাথে মেলেনি। এটি প্রমাণ হিসেবে গ্রহণযোগ্য নয়।',
+                        )
                       )}
                     </p>
                   </div>
@@ -172,68 +140,83 @@ function FromReceipt({ id }: { id: string }) {
                   <p className="stamp-type specimen__field">
                     {labelOf(data.record?.record_type ?? '', data.receipt.field_name)}
                   </p>
-                  <p className="specimen__value specimen__value--withheld">disclosed privately</p>
+                  <p className="specimen__value specimen__value--withheld">
+                    {tr('disclosed privately', 'গোপনভাবে প্রদর্শিত')}
+                  </p>
                   <div className="specimen__seal">
-                    <Seal tone={ok ? 'sealed' : 'broken'}>{ok ? 'Genuine' : 'Failed'}</Seal>
+                    <Seal tone={ok ? 'sealed' : 'broken'}>
+                      {ok ? tr('Genuine', 'আসল') : tr('Failed', 'ব্যর্থ')}
+                    </Seal>
                   </div>
                   <p className="specimen__note small">{data.note}</p>
                 </section>
 
                 <div className="lb__detail">
-                  <Disclosure summary="How this was checked">
+                  <Disclosure summary={tr('How this was checked', 'কীভাবে যাচাই করা হয়েছে')}>
                     <p className="small lb__explain">
-                      The fingerprint was worked out again from the released row. This
-                      page compares it with the one on the ledger now.
+                      {tr(
+                        'The Merkle root was recomputed from the released row and compared with the on-chain root.',
+                        'অনুমোদিত সারি থেকে মার্কেল রুট পুনরায় হিসাব করে অন-চেইন রুটের সাথে মেলানো হয়েছে।',
+                      )}
                     </p>
 
                     <div className={`proof ${ok ? '' : 'is-bad'}`}>
                       <div className="proof__side">
-                        <p className="stamp-type">Worked out at the time of the check</p>
+                        <p className="stamp-type">{tr('Computed at check time', 'যাচাইয়ের সময় প্রাপ্ত')}</p>
                         <p className="mono proof__hash">{data.receipt.computed_root}</p>
                       </div>
                       <div className="proof__verdict">
                         <span className={`proof__badge stamp-type ${ok ? 'ok' : 'bad'}`}>
-                          {data.root_matches ? 'identical' : 'different'}
+                          {data.root_matches ? tr('identical', 'অভিন্ন') : tr('different', 'ভিন্ন')}
                         </span>
                       </div>
                       <div className="proof__side">
-                        <p className="stamp-type">On the ledger now</p>
-                        <p className="mono proof__hash">{data.on_chain_root ?? 'no such record'}</p>
+                        <p className="stamp-type">{tr('On the ledger now', 'বর্তমানে লেজারে সংরক্ষিত')}</p>
+                        <p className="mono proof__hash">
+                          {data.on_chain_root ?? tr('no such record', 'কোনো রেকর্ড নেই')}
+                        </p>
                       </div>
                     </div>
                   </Disclosure>
 
-                  <Disclosure summary="The receipt">
+                  <Disclosure summary={tr('The receipt', 'রিসিটের বিবরণ')}>
                     <div className="receipt">
-                      <LedgerRow label="Receipt">
+                      <LedgerRow label={tr('Receipt', 'রিসিট')}>
                         <span className="mono">{data.receipt.receipt_id}</span>
                       </LedgerRow>
-                      <LedgerRow label="Checked by">{shortMsp(data.receipt.verifier_msp)}</LedgerRow>
-                      <LedgerRow label="What was checked">
+                      <LedgerRow label={tr('Checked by', 'যাচাইকারী')}>
+                        {shortMsp(data.receipt.verifier_msp)}
+                      </LedgerRow>
+                      <LedgerRow label={tr('What was checked', 'যাচাইকৃত কলাম')}>
                         {labelOf(data.record?.record_type ?? '', data.receipt.field_name)}
                       </LedgerRow>
-                      <LedgerRow label="Checked at">{dateTime(data.receipt.verified_at)}</LedgerRow>
-                      <LedgerRow label="Result">
+                      <LedgerRow label={tr('Checked at', 'যাচাইয়ের সময়')}>
+                        {dateTime(data.receipt.verified_at)}
+                      </LedgerRow>
+                      <LedgerRow label={tr('Result', 'ফলাফল')}>
                         {data.receipt.result === 'match'
-                          ? 'They match. The document is genuine.'
-                          : 'They do not match. The check failed.'}
+                          ? tr('Matched. The document is genuine.', 'মিলেছে। নথিটি আসল।')
+                          : tr('Did not match. Verification failed.', 'মেলেনি। যাচাই ব্যর্থ।')}
                       </LedgerRow>
                       {data.record && (
                         <>
-                          <LedgerRow label="Document">
+                          <LedgerRow label={tr('Document', 'নথি আইডি')}>
                             <span className="mono">{data.record.record_id}</span>
                           </LedgerRow>
-                          <LedgerRow label="What it is">
-                            {recordLabel(data.record.record_type)} · {period(data.record.period)} ·{' '}
-                            {data.record.site}
+                          <LedgerRow label={tr('What it is', 'নথির ধরন')}>
+                            {recordLabelLocalized(data.record.record_type, lang)} ·{' '}
+                            {period(data.record.period)} · {data.record.site}
                           </LedgerRow>
-                          <LedgerRow label="Rows in the document">
-                            {commas(data.record.row_count)}, of which one was released
+                          <LedgerRow label={tr('Rows in the document', 'মোট সারি')}>
+                            {tr(
+                              `${commas(data.record.row_count)}, of which one was released`,
+                              `মোট ${commas(data.record.row_count)}টি সারি (১টি প্রদর্শিত)`,
+                            )}
                           </LedgerRow>
                         </>
                       )}
                       <Tech>
-                        <LedgerRow label="Permission">
+                        <LedgerRow label={tr('Permission', 'অনুমতি আইডি')}>
                           <span className="mono">{data.receipt.grant_id}</span>
                         </LedgerRow>
                       </Tech>
@@ -252,47 +235,22 @@ function FromReceipt({ id }: { id: string }) {
 }
 
 /* -- the signed-in path --------------------------------------------------- */
-/** How many documents the picker lists before it asks to be told to go on. */
 const PAGE = 12;
 
 type Scope = 'held' | 'read' | 'all';
 
-const SCOPES: { id: Scope; label: string }[] = [
-  { id: 'held', label: 'Released to me' },
-  { id: 'read', label: 'Read only' },
-  { id: 'all', label: 'All' },
+const SCOPES: { id: Scope; en: string; bn: string }[] = [
+  { id: 'held', en: 'Released to me', bn: 'আমার জন্য অনুমোদিত' },
+  { id: 'read', en: 'Read only', bn: 'শুধু পঠনযোগ্য' },
+  { id: 'all', en: 'All', bn: 'সব নথি' },
 ];
 
-/**
- * The signed-in path: a document, and the proof that it is real.
- *
- * This screen used to be a form. It asked for a grant, then a row number, then
- * a column name, and returned one value. That is the shape of the API and not
- * the shape of anybody's question: nobody arrives wanting row 0 of anything.
- * A buyer opens what it was given, reads it, and wants to know whether it is
- * true — so the screen is now the document, with the check on every row of it.
- *
- * Rebuilt again, in the order the reader needs rather than the order the data
- * arrives in: which document and what you hold on it, then the document, then
- * what checking it leaves behind.
- *
- * The picker is the part that had to change twice. It was a `<select>`, which
- * is a fine control for five options and an unusable one for six hundred and
- * eighty-eight — an auditor reads every document on the network, so its list is
- * every document on the network, and finding one meant scrolling a native
- * dropdown past six hundred entries it had no permission to prove anything on.
- * It is now a card naming the current document, with a search-and-filter panel
- * behind one press. Closed by default: somebody arriving from a link is already
- * where they meant to be, and should not have to dismiss a chooser to read the
- * thing they chose.
- */
 function LiveProof({ signedIn }: { signedIn: boolean }) {
+  const { lang, tr } = useLang();
   const back = useWayBack();
   const [params] = useSearchParams();
   const labelOf = useFieldLabel();
 
-  // Everything this account can open. For a buyer that is what it holds
-  // permissions on; for an auditor it is every document on the network.
   const records = useApi(
     () => (signedIn ? api.records() : Promise.resolve([] as LedgerRecord[])),
     [signedIn],
@@ -303,23 +261,14 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
   );
 
   const [chosen, setChosen] = useState<string | null>(null);
-  // The picker, and the two controls that make a list of hundreds usable.
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<Scope>('held');
   const [listed, setListed] = useState(PAGE);
 
-  // A link is an instruction, and it has to win over a choice made before it
-  // arrived. Without this, opening one grant from the portal and then pressing
-  // "see the number" on a second one left the first document on screen: the
-  // route had not changed, only the query, so nothing re-mounted and the stale
-  // selection stood. That is the whole of the reported bug — the page opened,
-  // and opened the wrong thing.
   const link = `${params.get('grant') ?? ''}|${params.get('record') ?? ''}`;
   useEffect(() => { setChosen(null); setPicking(false); }, [link]);
 
-  // Narrowing the list is a new question about it, so it starts from the top
-  // rather than from wherever the last "show more" left off.
   useEffect(() => { setListed(PAGE); }, [query, scope]);
 
   if (!signedIn) {
@@ -329,10 +278,12 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
         <main className="lb__main">
           <div className="verdictbar">
             <div>
-              <h1 className="verdictbar__head">Check a receipt.</h1>
+              <h1 className="verdictbar__head">{tr('Check a receipt.', 'রিসিট যাচাই করুন।')}</h1>
               <p className="lead verdictbar__body">
-                If somebody gave you a receipt, paste it here. To open a document,
-                sign in.
+                {tr(
+                  'Paste a verification receipt ID or link below. Sign in to inspect granted documents.',
+                  'রিসিট নম্বর বা লিংক নিচে পেস্ট করুন। অনুমোদিত নথি দেখতে সাইন ইন করুন।',
+                )}
               </p>
             </div>
           </div>
@@ -350,52 +301,48 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
       <Bar />
 
       <main className="lb__main lb__main--wide">
-        <Result query={records} pendingLabel="Reading what you can open">
+        <Result
+          query={records}
+          pendingLabel={tr('Reading what you can open', 'অনুমোদিত নথি লোড হচ্ছে')}
+        >
           {(all: LedgerRecord[]) => {
             if (all.length === 0) {
               return (
-                <div className="verdictbar">
-                  <div>
-                    <h1 className="verdictbar__head">Nothing to check yet.</h1>
-                    <p className="lead verdictbar__body">
-                      Nothing has been released to you, so there is no document to open.
-                      Ask a factory for something first.
-                    </p>
+                <>
+                  <div className="verdictbar">
+                    <div>
+                      <h1 className="verdictbar__head">
+                        {tr('Nothing to check yet.', 'এখনও যাচাই করার মতো নথি নেই।')}
+                      </h1>
+                      <p className="lead verdictbar__body">
+                        {tr(
+                          'No document columns have been released to you yet. Request a column from a factory first.',
+                          'আপনাকে এখনও কোনো নথির কলাম অনুমোদন করা হয়নি। প্রথমে কারখানার কাছে অনুরোধ পাঠান।',
+                        )}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                  <section className="specimen">
+                    <ReceiptLookup />
+                  </section>
+                </>
               );
             }
 
             const live = (grants.data ?? []).filter((g) => g.status === 'active');
             const held = new Set(live.map((g) => g.record_id));
 
-            // Which document the link is asking for. A grant identifier is the
-            // usual way in — "see the number" on a permission names the
-            // permission, not the file underneath it — so it is resolved to its
-            // record here. `?record=` stays supported for links that already
-            // know the document.
             const askedGrant = params.get('grant');
             const grantNamed = askedGrant
               ? (grants.data ?? []).find((g) => g.grant_id === askedGrant)
               : undefined;
             const wanted = grantNamed?.record_id ?? params.get('record') ?? null;
             const reachable = wanted && all.some((r) => r.record_id === wanted) ? wanted : null;
-            // The link named something this account cannot open. Almost always
-            // a permission that has since been withdrawn, and saying so is far
-            // better than silently opening a different document.
-            //
-            // Only once the permissions have actually arrived, though: a grant
-            // identifier cannot be resolved against a list that is still being
-            // fetched, and flashing "the link you followed names something you
-            // cannot open" for the half second before it lands would be the
-            // screen accusing itself.
             const missed =
               !grants.loading
               && Boolean(askedGrant || params.get('record'))
               && !reachable;
 
-            // Documents something has actually been released from come first,
-            // because those are the ones that can be proved as well as read.
             const ordered = [...all].sort(
               (a, b) => Number(held.has(b.record_id)) - Number(held.has(a.record_id)),
             );
@@ -405,29 +352,31 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
             const releasable = ordered.filter((r) => held.has(r.record_id));
             const readOnly = ordered.filter((r) => !held.has(r.record_id));
 
-            // What the picker is showing. A search over the words actually on
-            // the row — the month as it is written, the site, the kind of
-            // document, the identifier — because those are what somebody has in
-            // their hand when they come looking for one document out of 688.
             const pool = scope === 'held' ? releasable : scope === 'read' ? readOnly : ordered;
             const needle = query.trim().toLowerCase();
             const matching = needle
               ? pool.filter((r) =>
                 [
-                  recordLabel(r.record_type), period(r.period), r.period,
-                  r.site, r.record_id, shortMsp(r.owner_msp),
+                  recordLabelLocalized(r.record_type, lang),
+                  r.record_type,
+                  period(r.period),
+                  r.period,
+                  r.site,
+                  r.record_id,
+                  shortMsp(r.owner_msp),
                 ].join(' ').toLowerCase().includes(needle))
               : pool;
 
             return (
               <>
-                {/* One sentence. What the check does is said once, over the
-                    table, where somebody deciding to press it is looking. */}
                 <div className="verdictbar">
                   <div>
-                    <h1 className="verdictbar__head">Verify a document</h1>
+                    <h1 className="verdictbar__head">{tr('Verify a document', 'নথি যাচাই করুন')}</h1>
                     <p className="lead verdictbar__body">
-                      Open a document and check its rows against the ledger.
+                      {tr(
+                        'Open a document and verify its disclosed rows against the on-chain root.',
+                        'নথি খুলুন এবং প্রতিটি অনুমোদিত সারি অন-চেইন রুটের সাথে যাচাই করুন।',
+                      )}
                     </p>
                   </div>
                 </div>
@@ -435,23 +384,22 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                 <div className="lb__detail">
                   {missed && (
                     <p className="lb__missed">
-                      You cannot open the document in that link any more. Its permission
-                      was probably withdrawn. Below is one you can open.
+                      {tr(
+                        'That grant link is no longer open (permission may have been withdrawn). Showing another available document below.',
+                        'লিংকের নথিটি এখন আর খোলা যাবে না (সম্ভবত অনুমতি প্রত্যাহার করা হয়েছে)। নিচে অন্য একটি অনুমোদিত নথি দেখানো হচ্ছে।',
+                      )}
                     </p>
                   )}
 
-                  {/* Which document, what you hold on it, and the way to a
-                      different one — one card rather than three stacked blocks
-                      of prose. */}
                   <section className="docbar">
                     <div className="docbar__now">
                       <div className="docbar__what">
                         <p className="docbar__name">
-                          {recordLabel(record.record_type)} · {period(record.period)} ·{' '}
+                          {recordLabelLocalized(record.record_type, lang)} · {period(record.period)} ·{' '}
                           {record.site}
                         </p>
                         <p className="small docbar__meta">
-                          {shortMsp(record.owner_msp)} · published{' '}
+                          {shortMsp(record.owner_msp)} · {tr('published', 'প্রকাশিত')}{' '}
                           {longDate(record.committed_at)}
                           <Tech> · <span className="mono">{record.record_id}</span></Tech>
                         </p>
@@ -463,7 +411,7 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                         aria-expanded={picking}
                       >
                         <Search size={13} />
-                        {picking ? 'Close' : 'Change document'}
+                        {picking ? tr('Close', 'বন্ধ করুন') : tr('Change document', 'নথি পরিবর্তন')}
                       </button>
                     </div>
 
@@ -475,33 +423,41 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                               {labelOf(record.record_type, g.field_name)}
                             </Seal>
                             <span className="small docbar__until">
-                              until {longDate(g.expires_at)}
+                              {tr('until', 'মেয়াদ')} {longDate(g.expires_at)}
                             </span>
                           </li>
                         ))}
-                        <li className="small docbar__note">Released to you. You can check these.</li>
+                        <li className="small docbar__note">
+                          {tr('Released to you. You can prove these rows.', 'আপনার জন্য অনুমোদিত। আপনি এগুলো যাচাই করতে পারবেন।')}
+                        </li>
                       </ul>
                     ) : (
-                      <p className="small docbar__note">Read only.</p>
+                      <p className="small docbar__note">{tr('Read only.', 'শুধু পঠনযোগ্য।')}</p>
                     )}
 
                     {picking && (
                       <div className="docpick">
                         <div className="docpick__controls">
                           <label className="docpick__search">
-                            <span className="visually-hidden">Search documents</span>
+                            <span className="visually-hidden">
+                              {tr('Search documents', 'নথি খুঁজুন')}
+                            </span>
                             <Search size={14} aria-hidden="true" />
                             <input
                               className="input"
                               type="search"
                               value={query}
-                              placeholder="Month, site or document type…"
+                              placeholder={tr('Month, site or document type…', 'মাস, কারখানা বা নথির ধরন…')}
                               onChange={(e) => setQuery(e.target.value)}
                               autoFocus
                             />
                           </label>
-                          <div className="docpick__scopes" role="group" aria-label="Which documents">
-                            {SCOPES.map(({ id, label }) => (
+                          <div
+                            className="docpick__scopes"
+                            role="group"
+                            aria-label={tr('Which documents', 'কোন নথিসমূহ')}
+                          >
+                            {SCOPES.map(({ id, en, bn }) => (
                               <button
                                 key={id}
                                 type="button"
@@ -509,7 +465,7 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                                 aria-pressed={scope === id}
                                 onClick={() => setScope(id)}
                               >
-                                {label}
+                                {lang === 'bn' ? bn : en}
                                 <span className="docpick__count">
                                   {commas(
                                     id === 'held' ? releasable.length
@@ -524,16 +480,19 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
 
                         {matching.length === 0 ? (
                           <p className="small docpick__none">
-                            Nothing matches. {scope === 'held' && readOnly.length > 0
-                              ? 'Try "Read only".'
-                              : 'Try a month or a site.'}
+                            {scope === 'held' && readOnly.length > 0
+                              ? tr('Nothing matches. Try "Read only".', 'কিছু পাওয়া যায়নি। "শুধু পঠনযোগ্য" চেষ্টা করুন।')
+                              : tr('Nothing matches. Try a month or site.', 'কিছু পাওয়া যায়নি। অন্য মাস বা সাইট লিখুন।')}
                           </p>
                         ) : (
                           <>
                             <p className="small docpick__tally">
                               {matching.length === ordered.length
-                                ? `${commas(matching.length)} documents`
-                                : `${commas(matching.length)} of ${commas(ordered.length)} documents`}
+                                ? tr(`${commas(matching.length)} documents`, `মোট ${commas(matching.length)}টি নথি`)
+                                : tr(
+                                  `${commas(matching.length)} of ${commas(ordered.length)} documents`,
+                                  `${commas(ordered.length)}টির মধ্যে ${commas(matching.length)}টি নথি`,
+                                )}
                             </p>
                             <ul className="docpick__list">
                               {matching.slice(0, listed).map((r) => (
@@ -548,21 +507,22 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                                     }}
                                   >
                                     <span className="docpick__rowname">
-                                      {recordLabel(r.record_type)} · {period(r.period)} ·{' '}
+                                      {recordLabelLocalized(r.record_type, lang)} · {period(r.period)} ·{' '}
                                       {r.site}
                                     </span>
                                     <span className="small docpick__rowmeta">
                                       <Tech><span className="mono">{r.record_id}</span> · </Tech>
-                                      {commas(r.row_count)} rows · {shortMsp(r.owner_msp)}
+                                      {commas(r.row_count)} {tr('rows', 'সারি')} · {shortMsp(r.owner_msp)}
                                     </span>
                                     <span className={`docpick__tag ${
                                       held.has(r.record_id) ? 'is-held' : ''}`}
                                     >
                                       {held.has(r.record_id)
-                                        ? `${commas(
-                                          live.filter((g) => g.record_id === r.record_id).length,
-                                        )} released`
-                                        : 'read only'}
+                                        ? tr(
+                                          `${commas(live.filter((g) => g.record_id === r.record_id).length)} released`,
+                                          `${commas(live.filter((g) => g.record_id === r.record_id).length)}টি অনুমোদিত`,
+                                        )
+                                        : tr('read only', 'পঠনযোগ্য')}
                                     </span>
                                   </button>
                                 </li>
@@ -574,7 +534,10 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                                 className="btn btn--ghost btn--sm"
                                 onClick={() => setListed((n) => n + PAGE)}
                               >
-                                Show {Math.min(PAGE, matching.length - listed)} more
+                                {tr(
+                                  `Show ${Math.min(PAGE, matching.length - listed)} more`,
+                                  `আরও ${Math.min(PAGE, matching.length - listed)}টি দেখুন`,
+                                )}
                               </button>
                             )}
                           </>
@@ -583,19 +546,25 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
                     )}
                   </section>
 
-                  {/* The document, and the check on each row. */}
                   <DocumentCheck key={record.record_id} recordId={record.record_id} />
+
+                  <Disclosure summary={tr('Look up a public receipt ID', 'পাবলিক রিসিট নম্বর যাচাই করুন')}>
+                    <ReceiptLookup />
+                  </Disclosure>
                 </div>
 
-                {/* What checking leaves behind. Said only where it is true: with
-                    nothing released, nothing here writes a receipt. */}
                 <footer className="lb__after">
                   {mine.length > 0 && (
-                    <p className="lb__after-lede">Anyone can look up the receipt a check leaves.</p>
+                    <p className="lb__after-lede">
+                      {tr(
+                        'Anyone can verify the receipt left by a row check without seeing private values.',
+                        'যেকোনো পক্ষ গোপন মান না দেখেই যাচাই রিসিটটি পরীক্ষা করতে পারবে।',
+                      )}
+                    </p>
                   )}
                   <div className="lb__after-actions">
                     <Link to={back.to} className="btn btn--primary btn--md">
-                      Back to {back.label}
+                      {tr(`Back to ${back.label}`, `${back.label}-এ ফিরে যান`)}
                     </Link>
                   </div>
                 </footer>
@@ -610,23 +579,32 @@ function LiveProof({ signedIn }: { signedIn: boolean }) {
 
 function Afterword() {
   const { role } = useSession();
+  const { tr } = useLang();
   return (
     <footer className="lb__after">
       <p className="lb__after-lede">
-        Anyone with the link can run this check. No account is needed.
+        {tr(
+          'Anyone with a receipt link can run this check without an account.',
+          'রিসিট লিংক থাকলে অ্যাকাউন্ট ছাড়াই এই যাচাই করা যায়।',
+        )}
       </p>
       <div className="lb__after-actions">
         {role ? (
           <Link to={role.landing} className="btn btn--primary btn--md">
-            Back to {role.workspace}
+            {tr(`Back to ${role.workspace}`, `${role.workspace}-এ ফিরে যান`)}
           </Link>
         ) : (
           <>
-            <Link to="/" className="btn btn--primary btn--md">What Breadcrumbs is</Link>
-            <Link to="/login" className="btn btn--secondary btn--md">Sign in</Link>
+            <Link to="/" className="btn btn--primary btn--md">
+              {tr('What Breadcrumbs is', 'Breadcrumbs সম্পর্কে জানুন')}
+            </Link>
+            <Link to="/login" className="btn btn--secondary btn--md">
+              {tr('Sign in', 'সাইন ইন করুন')}
+            </Link>
           </>
         )}
       </div>
     </footer>
   );
 }
+

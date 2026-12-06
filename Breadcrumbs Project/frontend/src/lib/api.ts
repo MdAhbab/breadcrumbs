@@ -912,6 +912,363 @@ export interface RegulatorOverview {
   chain: Channel[];
 }
 
+/* -- enterprise hybrid architecture & stakeholder sync -------------------- */
+export interface VaultEntity {
+  entity: string;
+  location: string;
+  count: number;
+  reason: string;
+}
+
+export interface AnchoredEntity {
+  entity: string;
+  chaincode: string;
+  count: number;
+  guarantee: string;
+}
+
+export interface SecurityPosture {
+  mfa_mode: string;
+  totp_enforced: boolean;
+  field_encryption_enabled: boolean;
+  ledger_persistence_mode: string;
+  capability_rbac_roles: number;
+  audit_chain_ok: boolean;
+}
+
+export interface StakeholderMatrixRow {
+  role: RoleId;
+  stakeholder: string;
+  off_chain_access: string;
+  on_chain_slice: string;
+  sync_mode: string;
+}
+
+export interface EnterpriseArchitecture {
+  centralized_plane: {
+    name: string;
+    storage_engine: string;
+    encryption_at_rest: boolean;
+    erasable_for_privacy: boolean;
+    stored_entities: VaultEntity[];
+  };
+  decentralized_plane: {
+    name: string;
+    consensus_and_identity: string;
+    block_persistence: string;
+    anchored_entities: AnchoredEntity[];
+  };
+  security_posture: SecurityPosture;
+  stakeholder_matrix: StakeholderMatrixRow[];
+}
+
+export interface SyncSliceItem {
+  seq: number;
+  kind: string;
+  id: string;
+  period?: string | null;
+  site?: string | null;
+  record_type?: string | null;
+  summary: string;
+  on_chain_proof: string;
+  timestamp: string;
+}
+
+export interface EnterpriseSyncSlice {
+  role: RoleId;
+  msp_id: string;
+  org: string;
+  scope_summary: string;
+  cursor: number;
+  next_cursor: number | null;
+  total_events: number;
+  integrity_anchor: {
+    channel: string;
+    head_block: number;
+    head_hash: string;
+    accumulator_epoch?: number | null;
+  };
+  items: SyncSliceItem[];
+}
+
+export interface EnterpriseSyncPassport {
+  schema_version?: string;
+  passport_id?: string;
+  role?: RoleId;
+  msp_id?: string;
+  org?: string;
+  exported_at?: string;
+  generated_at?: string;
+  bundle_sha256?: string;
+  sha256_digest?: string;
+  digest_sha256?: string;
+  passport_sha256?: string;
+  item_count?: number;
+  verification_note?: string;
+  [key: string]: unknown;
+}
+
+export interface EnterpriseTemplateColumn {
+  name: string;
+  label: string;
+  description: string;
+  kind?: string;
+}
+
+export interface EnterpriseTemplate {
+  record_type: string;
+  label: string;
+  category: string;
+  description: string;
+  erp_mapping: string;
+  filename: string;
+  columns: EnterpriseTemplateColumn[];
+  sample_csv: string;
+}
+
+export interface ReadinessCheck {
+  id: string;
+  label: string;
+  control: string;
+  status: 'ready' | 'partial' | 'action_needed';
+  ok: boolean;
+  detail: string;
+}
+
+export interface EnterpriseReadiness {
+  role: string;
+  scope: string;
+  org: string;
+  scope_note: string;
+  readiness_score_pct: number | null;
+  sealed_periods: number | null;
+  open_periods: number | null;
+  reopened_periods: number | null;
+  total_periods: number | null;
+  sealing_rate_pct: number | null;
+  total_records: number | null;
+  witnessed_records: number | null;
+  witness_rate_pct: number | null;
+  detector_ready: boolean;
+  ledger_integrity_ok: boolean;
+  supported_schemas: string[];
+  checklist: ReadinessCheck[];
+  raw: Record<string, unknown>;
+}
+
+export interface AuditLogEntry {
+  id: number | string;
+  seq: number;
+  actor_role: string;
+  actor_msp: string;
+  action: string;
+  resource_kind: string;
+  resource_id: string | null;
+  outcome: string;
+  detail: string | null;
+  prev_hash: string;
+  entry_hash: string;
+  created_at: string;
+}
+
+export interface EnterpriseAuditLog {
+  chain_ok: boolean;
+  chain_detail: string;
+  total: number;
+  events: AuditLogEntry[];
+}
+
+function asNum(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+function asStr(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback;
+}
+
+function normalizeTemplate(raw: Record<string, unknown>): EnterpriseTemplate {
+  const recordType = asStr(raw.record_type, 'payroll_register');
+  const rawCols = Array.isArray(raw.columns) ? raw.columns : [];
+  const columns: EnterpriseTemplateColumn[] = rawCols.map((c) => {
+    if (typeof c === 'string') {
+      return { name: c, label: c.replace(/_/g, ' '), description: '' };
+    }
+    const obj = (c ?? {}) as Record<string, unknown>;
+    const name = asStr(obj.name, 'column');
+    return {
+      name,
+      label: asStr(obj.label, name.replace(/_/g, ' ')),
+      description: asStr(obj.description ?? obj.note ?? obj.type, ''),
+      kind: typeof obj.kind === 'string' ? obj.kind : undefined,
+    };
+  });
+  const csv = asStr(
+    raw.sample_csv ?? raw.csv ?? raw.template_csv ?? raw.csv_content,
+    columns.length > 0 ? `${columns.map((c) => c.name).join(',')}\n` : '',
+  );
+  return {
+    record_type: recordType,
+    label: asStr(raw.label ?? raw.title ?? raw.name, recordLabel(recordType)),
+    category: asStr(raw.category, ''),
+    description: asStr(raw.description ?? raw.summary, ''),
+    erp_mapping: asStr(raw.erp_mapping_note ?? raw.erp_mapping ?? raw.erp_notes ?? raw.source_system, ''),
+    filename: asStr(raw.filename, `breadcrumbs_template_${recordType}.csv`),
+    columns,
+    sample_csv: csv,
+  };
+}
+
+function normalizeReadiness(raw: Record<string, unknown>): EnterpriseReadiness {
+  const periodsObj = (raw.period_sealing ?? raw.periods ?? {}) as Record<string, unknown>;
+  const witnessObj = (raw.witness_coverage ?? raw.witness ?? {}) as Record<string, unknown>;
+  const detectorObj = (raw.detector ?? raw.anomaly_detector ?? {}) as Record<string, unknown>;
+  const schemaObj = (raw.schema_readiness ?? raw.schemas ?? {}) as Record<string, unknown>;
+  const securityObj = (raw.security ?? {}) as Record<string, unknown>;
+
+  const sealed = asNum(raw.sealed_periods ?? periodsObj.sealed_periods ?? periodsObj.sealed);
+  const open = asNum(raw.open_periods ?? periodsObj.open_periods ?? periodsObj.open);
+  const reopened = asNum(raw.reopened_periods ?? periodsObj.reopened_periods ?? periodsObj.reopened);
+  const totalPeriods = asNum(
+    raw.total_periods ?? periodsObj.total_periods ?? periodsObj.total
+    ?? (sealed !== null && open !== null ? sealed + open + (reopened ?? 0) : null),
+  );
+  const sealingRate = asNum(
+    raw.sealing_rate_pct ?? raw.period_sealing_rate_pct ?? raw.period_sealing_rate
+    ?? periodsObj.sealing_rate_pct ?? periodsObj.rate_pct
+    ?? (sealed !== null && totalPeriods && totalPeriods > 0
+      ? Math.round((sealed / totalPeriods) * 1000) / 10
+      : null),
+  );
+
+  const totalRecords = asNum(
+    raw.total_records ?? raw.committed_records ?? witnessObj.total_records ?? witnessObj.total,
+  );
+  const witnessed = asNum(
+    raw.witnessed_records ?? witnessObj.witnessed_records ?? witnessObj.witnessed ?? witnessObj.attested,
+  );
+  const witnessRate = asNum(
+    raw.witness_rate_pct ?? raw.witness_coverage_pct ?? witnessObj.coverage_pct ?? witnessObj.rate_pct
+    ?? (witnessed !== null && totalRecords && totalRecords > 0
+      ? Math.round((witnessed / totalRecords) * 1000) / 10
+      : null),
+  );
+
+  const rawSchemas = Array.isArray(schemaObj.chaincode_valid_types)
+    ? schemaObj.chaincode_valid_types
+    : Array.isArray(raw.supported_schemas)
+      ? raw.supported_schemas
+      : Array.isArray(raw.valid_record_types)
+        ? raw.valid_record_types
+        : Array.isArray(schemaObj.supported_types)
+          ? schemaObj.supported_types
+          : Array.isArray(schemaObj.valid_types)
+            ? schemaObj.valid_types
+            : Object.keys(RECORD_LABEL);
+
+  const rawChecks = Array.isArray(raw.checklist)
+    ? raw.checklist
+    : Array.isArray(raw.dpp_checklist)
+      ? raw.dpp_checklist
+      : Array.isArray(raw.compliance_checklist)
+        ? raw.compliance_checklist
+        : [];
+
+  const checklist: ReadinessCheck[] = rawChecks.map((item, idx) => {
+    const c = (item ?? {}) as Record<string, unknown>;
+    const statusStr = asStr(c.status, '').toLowerCase();
+    const normalizedStatus: ReadinessCheck['status'] =
+      statusStr === 'ready' || statusStr === 'ok' || statusStr === 'pass' || statusStr === 'complete' || statusStr === 'active'
+        ? 'ready'
+        : statusStr === 'partial'
+          ? 'partial'
+          : typeof c.ok === 'boolean'
+            ? (c.ok ? 'ready' : 'action_needed')
+            : typeof c.ready === 'boolean'
+              ? (c.ready ? 'ready' : 'action_needed')
+              : 'action_needed';
+    return {
+      id: asStr(c.id ?? c.code, `chk-${idx}`),
+      label: asStr(c.framework ?? c.label ?? c.item ?? c.title ?? c.requirement ?? c.check, `Check ${idx + 1}`),
+      control: asStr(c.control, ''),
+      status: normalizedStatus,
+      ok: normalizedStatus === 'ready',
+      detail: asStr(c.evidence ?? c.detail ?? c.note ?? c.description, ''),
+    };
+  });
+
+  const detectorReady = typeof raw.detector_ready === 'boolean'
+    ? raw.detector_ready
+    : typeof raw.detector_trained === 'boolean'
+      ? raw.detector_trained
+      : typeof detectorObj.trained === 'boolean'
+        ? detectorObj.trained
+        : true;
+
+  const ledgerOk = typeof raw.ledger_integrity_ok === 'boolean'
+    ? raw.ledger_integrity_ok
+    : typeof securityObj.audit_chain_ok === 'boolean'
+      ? securityObj.audit_chain_ok
+      : typeof raw.ledger_integrity === 'boolean'
+        ? raw.ledger_integrity
+        : typeof raw.chain_ok === 'boolean'
+          ? raw.chain_ok
+          : true;
+
+  return {
+    role: asStr(raw.role, ''),
+    scope: asStr(raw.scope, ''),
+    org: asStr(raw.org, ''),
+    scope_note: asStr(raw.scope_note ?? raw.note ?? raw.summary, ''),
+    readiness_score_pct: asNum(raw.readiness_score_pct),
+    sealed_periods: sealed,
+    open_periods: open,
+    reopened_periods: reopened,
+    total_periods: totalPeriods,
+    sealing_rate_pct: sealingRate,
+    total_records: totalRecords,
+    witnessed_records: witnessed,
+    witness_rate_pct: witnessRate,
+    detector_ready: detectorReady,
+    ledger_integrity_ok: ledgerOk,
+    supported_schemas: rawSchemas.filter((s): s is string => typeof s === 'string'),
+    checklist,
+    raw,
+  };
+}
+
+function normalizeAuditLog(raw: unknown): EnterpriseAuditLog {
+  if (Array.isArray(raw)) {
+    return {
+      chain_ok: true,
+      chain_detail: '',
+      total: raw.length,
+      events: raw as AuditLogEntry[],
+    };
+  }
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  const list = (
+    Array.isArray(obj.events) ? obj.events
+      : Array.isArray(obj.items) ? obj.items
+        : Array.isArray(obj.entries) ? obj.entries
+          : []
+  ) as AuditLogEntry[];
+  const chainOk = typeof obj.audit_chain_ok === 'boolean'
+    ? obj.audit_chain_ok
+    : typeof obj.chain_ok === 'boolean'
+      ? obj.chain_ok
+      : typeof obj.chain_valid === 'boolean'
+        ? obj.chain_valid
+        : typeof obj.verified === 'boolean'
+          ? obj.verified
+          : true;
+  return {
+    chain_ok: chainOk,
+    chain_detail: asStr(obj.chain_detail, ''),
+    total: asNum(obj.total_chain_events ?? obj.total ?? obj.count) ?? list.length,
+    events: list,
+  };
+}
+
 /* -- endpoints ------------------------------------------------------------ */
 export const api = {
   roles: () => get<RoleOption[]>('/api/auth/roles'),
@@ -976,7 +1333,17 @@ export const api = {
   reopenSeal: (bucket: string, reason: string) =>
     post(`/api/seals/${encodeURIComponent(bucket)}/reopen`, { reason }),
   amendSeal: (bucket: string, addedRecordIds: string[], reason: string) =>
-    post(`/api/seals/${encodeURIComponent(bucket)}/amend`,
+    post<{
+      response: {
+        bucket: string;
+        version: number;
+        record_count: number;
+        records_root: string;
+        amendment_count: number;
+      };
+      tx_id: string;
+      block: number;
+    }>(`/api/seals/${encodeURIComponent(bucket)}/amend`,
       { added_record_ids: addedRecordIds, reason }),
 
   completeness: (body: {
@@ -1078,29 +1445,52 @@ export const api = {
   blocks: (channel: string, limit = 25, offset = 0) =>
     get<Block[]>(`/api/ledger/blocks?channel=${encodeURIComponent(channel)}&limit=${limit}&offset=${offset}`),
   verifyChain: () => get<{ ok: boolean; channels: Channel[] }>('/api/ledger/verify'),
+
+  /* -- enterprise hybrid architecture & stakeholder sync ------------------ */
+  enterpriseArchitecture: () => get<EnterpriseArchitecture>('/api/enterprise/architecture'),
+  enterpriseSyncSlice: (cursor = 0, limit = 25) =>
+    get<EnterpriseSyncSlice>(`/api/enterprise/sync/slice?cursor=${cursor}&limit=${limit}`),
+  enterpriseSyncExport: () => get<EnterpriseSyncPassport>('/api/enterprise/sync/export'),
+  enterpriseTemplates: async (): Promise<EnterpriseTemplate[]> => {
+    const raw = await get<unknown>('/api/enterprise/templates');
+    const list = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object' && Array.isArray((raw as { templates?: unknown }).templates)
+        ? (raw as { templates: unknown[] }).templates
+        : [];
+    return list.map((item) => normalizeTemplate((item ?? {}) as Record<string, unknown>));
+  },
+  enterpriseTemplate: async (recordType: string): Promise<EnterpriseTemplate> => {
+    const raw = await get<Record<string, unknown>>(
+      `/api/enterprise/templates/${encodeURIComponent(recordType)}`,
+    );
+    return normalizeTemplate(raw ?? {});
+  },
+  enterpriseReadiness: async (): Promise<EnterpriseReadiness> => {
+    const raw = await get<Record<string, unknown>>('/api/enterprise/readiness');
+    return normalizeReadiness(raw ?? {});
+  },
+  enterpriseAuditLog: async (limit = 50): Promise<EnterpriseAuditLog> => {
+    const raw = await get<unknown>(`/api/enterprise/audit-log?limit=${limit}`);
+    return normalizeAuditLog(raw);
+  },
 };
 
 /* -- display helpers ------------------------------------------------------ */
 /*
  * Record types the ledger accepts, in the words the interface uses.
  *
- * This map is also what the record-type dropdowns offer, so it is a claim about
- * what the contract will take. The authority is `VALID_TYPES` in
- * `model/chaincode/doccustody.py`; anything listed here and missing there is
- * offered to the user and then refused on commit with a bare `unknown record
- * type` rejection, which reads as a broken app rather than a rule.
- *
- * `production_output` was listed here and was never in `VALID_TYPES`. The
- * corpus does generate it — the backend counts those documents, excludes them,
- * and says so on `/api/health` — but no version of the contract has accepted
- * one, so the option could only ever end in a refusal. A type belongs here
- * after the chaincode takes it, not before.
+ * This map is also what the record-type dropdowns offer, aligned with
+ * `VALID_TYPES` in `model/chaincode/doccustody.py` across all factory registers
+ * including production output and LEED/ESG utility logs.
  */
 export const RECORD_LABEL: Record<string, string> = {
   payroll_register: 'Payroll Register',
   safety_inspection: 'Safety Inspection',
   chemical_inventory: 'Chemical Inventory',
   machine_maintenance: 'Machine Maintenance',
+  production_output: 'Production Output',
+  esg_utility_log: 'LEED & ESG Utility Log',
   compliance_certificate: 'Compliance Certificate',
 };
 

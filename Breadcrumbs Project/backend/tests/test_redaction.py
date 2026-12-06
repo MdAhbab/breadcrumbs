@@ -13,9 +13,8 @@ from __future__ import annotations
 import os
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.redaction import classify, label_for, redact
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture(scope="module")

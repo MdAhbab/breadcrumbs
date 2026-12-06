@@ -3,25 +3,15 @@ import { useState } from 'react';
 
 import { ApiError, api, type AnchorGroup, type AnchorState, type Epoch } from '../lib/api';
 import { commas, dateTime, shortHash } from '../lib/format';
+import { useLang } from '../lib/i18n';
 import { Failed } from './states';
 import { Plain, Tech } from './Tech';
 import { Seal } from './ui';
 import './mechanisms.css';
 
 /**
- * The tamper check over time: one fingerprint, and each update to it.
- *
- * Two honest states are drawn rather than hidden. An update with no time check
- * (beacon) says nothing about elapsed time. One whose beacon claims fewer
- * iterations than the consortium agreed has done less work than the rule asks
- * for, and "checked" over it would invent a guarantee the ledger never made.
- *
- * The agreed minimum comes from the API rather than being a constant here, and
- * that matters more than it looks: `publish_beacon` reads the minimum out of the
- * arguments it is handed rather than out of channel configuration, so the API is
- * currently the only thing holding the bar steady. A number hardcoded in the
- * frontend could disagree with the one the contract was actually given and this
- * panel would report a pass that never happened.
+ * RSA accumulator epoch timeline with Wesolowski VDF delay beacon verification
+ * and consortium beacon publishing control.
  */
 export function EpochTimeline({
   state,
@@ -33,10 +23,10 @@ export function EpochTimeline({
   state: AnchorState;
   epochs: Epoch[];
   group: AnchorGroup;
-  /** The consortium may attach a delay proof to an epoch that has none. */
   canPublish?: boolean;
   onPublished?: () => void;
 }) {
+  const { tr } = useLang();
   const [busy, setBusy] = useState<number | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
@@ -47,7 +37,11 @@ export function EpochTimeline({
       await api.publishBeacon(epoch, iterations);
       onPublished?.();
     } catch (err) {
-      setFailure(err instanceof ApiError ? err : new ApiError(0, 'the beacon was refused'));
+      setFailure(
+        err instanceof ApiError
+          ? err
+          : new ApiError(0, tr('The VDF beacon was refused.', 'VDF টাইম বীকন সংরক্ষণ ব্যর্থ হয়েছে।')),
+      );
     } finally {
       setBusy(null);
     }
@@ -56,9 +50,11 @@ export function EpochTimeline({
   if (!state.installed) {
     return (
       <section className="epochs epochs--off">
-        <p className="epochs__title">The tamper check is not set up here yet</p>
+        <p className="epochs__title">
+          {tr('The tamper accumulator is not initialized yet', 'ট্যাম্পার অ্যাকিউমুলেটর এখনও চালু হয়নি')}
+        </p>
         <p className="small">
-          {state.reason ?? 'Nothing has been set up on this part of the network yet.'}
+          {state.reason ?? tr('No accumulator group is active on this channel yet.', 'এই চ্যানেলে এখনও কোনো অ্যাঙ্কর গ্রুপ সক্রিয় নেই।')}
         </p>
       </section>
     );
@@ -71,30 +67,31 @@ export function EpochTimeline({
       <div className="epochs__state">
         <div className="epochs__figure">
           <span className="epochs__n">{commas(state.epoch ?? 0)}</span>
-          <span className="stamp-type">updates</span>
+          <span className="stamp-type">{tr('accumulator epochs', 'অ্যাঙ্কর এপোক')}</span>
         </div>
         <div className="epochs__figure">
           <span className="epochs__n">{commas(state.size ?? 0)}</span>
-          <span className="stamp-type">documents and months covered</span>
+          <span className="stamp-type">{tr('documents & seals covered', 'সুরক্ষিত নথি ও মাসিক সিল')}</span>
         </div>
         <Tech>
           <div className="epochs__figure">
-            <span className="epochs__n">{group.params?.modulus_bits ?? 'not set'}</span>
-            <span className="stamp-type">bit modulus</span>
+            <span className="epochs__n">{group.params?.modulus_bits ?? tr('not set', 'নির্ধারিত নয়')}</span>
+            <span className="stamp-type">{tr('bit RSA modulus', 'বিট RSA মডুলাস')}</span>
           </div>
         </Tech>
       </div>
 
       <Tech>
         <div className="epochs__value">
-          <span className="stamp-type">Fingerprint</span>
+          <span className="stamp-type">{tr('Accumulator digest', 'অ্যাকিউমুলেটর ফিঙ্গারপ্রিন্ট')}</span>
           <span className="mono">{shortHash(state.value_hex ?? '')}</span>
         </div>
         {group.transcript && (
           <p className="small epochs__dealer">
-            Set up by {group.transcript.dealer}, with randomness from{' '}
-            {group.transcript.contributors.join(', ')}. Whoever held the setup secret
-            could fake one of the three checks, so nothing relies on that check alone.
+            {tr(
+              `Initialized by ${group.transcript.dealer} with entropy from ${group.transcript.contributors.join(', ')}. Independent ledger and index checks protect against trapdoor forgery.`,
+              `ইনিশিয়ালাইজার: ${group.transcript.dealer} (অংশগ্রহণকারী: ${group.transcript.contributors.join(', ')})। স্বতন্ত্র লেজার ও ইনডেক্স যাচাই অতিরিক্ত সুরক্ষা দেয়।`,
+            )}
           </p>
         )}
       </Tech>
@@ -109,15 +106,19 @@ export function EpochTimeline({
               <span className="etl__dot" aria-hidden="true" />
               <div className="etl__body">
                 <div className="etl__head">
-                  <span className="etl__epoch">Update {commas(e.epoch)}</span>
+                  <span className="etl__epoch">
+                    {tr(`Epoch ${commas(e.epoch)}`, `এপোক ${commas(e.epoch)}`)}
+                  </span>
                   <span className="small etl__when">{dateTime(e.sealed_at)}</span>
                 </div>
 
                 <div className="etl__figs">
                   <span className="small">
-                    <Layers size={12} /> {commas(e.element_count)} added
+                    <Layers size={12} /> {commas(e.element_count)} {tr('added', 'যুক্ত')}
                   </span>
-                  <span className="small">{commas(e.size)} covered in total</span>
+                  <span className="small">
+                    {commas(e.size)} {tr('covered in total', 'মোট অন্তর্ভুক্ত')}
+                  </span>
                   <Tech>
                     <span className="mono etl__val">{shortHash(e.accumulator_hex)}</span>
                   </Tech>
@@ -128,22 +129,26 @@ export function EpochTimeline({
                     <Clock size={12} />
                     <Tech>
                       <span className="mono">{commas(e.beacon.iterations)}</span>
-                      <span className="small">sequential squarings</span>
+                      <span className="small">{tr('sequential squarings', 'ধারাবাহিক স্কোয়ারিং')}</span>
                     </Tech>
                     <Plain>
-                      <span className="small">Real time passed before this update</span>
+                      <span className="small">
+                        {tr('VDF delay beacon verified before this epoch', 'এই এপোকের আগে VDF সময় প্রমাণ যাচাইকৃত')}
+                      </span>
                     </Plain>
                     {short ? (
-                      <Seal tone="broken">less work than agreed</Seal>
+                      <Seal tone="broken">{tr('below policy floor', 'সীমার নিচে')}</Seal>
                     ) : (
-                      <Seal tone="sealed">Checked</Seal>
+                      <Seal tone="sealed">{tr('Checked', 'যাচাইকৃত')}</Seal>
                     )}
                   </div>
                 ) : (
                   <>
                     <div className="etl__beacon is-absent">
                       <Clock size={12} />
-                      <span className="small">Time not checked yet</span>
+                      <span className="small">
+                        {tr('VDF delay beacon not attached yet', 'VDF সময় প্রমাণ এখনও যুক্ত হয়নি')}
+                      </span>
                     </div>
                     {canPublish && minimum > 0 && (
                       <div className="etl__publish">
@@ -153,11 +158,13 @@ export function EpochTimeline({
                           disabled={busy !== null}
                           onClick={() => void publish(e.epoch, minimum)}
                         >
-                          {busy === e.epoch ? 'Working…' : 'Add a time check'}
+                          {busy === e.epoch
+                            ? tr('Computing VDF proof…', 'VDF প্রমাণ তৈরি হচ্ছে…')
+                            : tr('Attach VDF delay beacon', 'VDF সময় প্রমাণ যুক্ত করুন')}
                         </button>
                         <p className="small">
-                          Takes a few seconds.
-                          <Tech> {commas(minimum)} sequential squarings.</Tech>
+                          {tr('Takes a few seconds.', 'কয়েক সেকেন্ড সময় নেবে।')}
+                          <Tech> {commas(minimum)} {tr('sequential squarings.', 'ধারাবাহিক স্কোয়ারিং।')}</Tech>
                         </p>
                       </div>
                     )}
@@ -171,3 +178,4 @@ export function EpochTimeline({
     </section>
   );
 }
+

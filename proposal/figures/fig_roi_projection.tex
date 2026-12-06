@@ -1,0 +1,213 @@
+% Figure 4: Estimated 3-Year Deployment Cost vs. Illustrative Operational Sensitivity (4 United Group Units)
+% Required packages: tikz, pgfplots (\pgfplotsset{compat=1.18}), graphicx, xcolor
+% Required TikZ libraries: positioning, shapes.geometric, arrows.meta, calc, fit, backgrounds
+\providecolor{ugnavy}{HTML}{0F2942}%
+\providecolor{ugteal}{HTML}{0D9488}%
+\providecolor{ugamber}{HTML}{D97706}%
+\providecolor{ugslate}{HTML}{475569}%
+\providecolor{uglight}{HTML}{F8FAFC}%
+\providecolor{ugborder}{HTML}{CBD5E1}%
+\providecolor{ugred}{HTML}{B91C1C}%
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily]
+
+% Canvas: 19.8 cm x 8.15 cm -> scales cleanly to 17.2 cm x 7.08 cm at \textwidth
+
+% ============================================================================
+% TOP EXECUTIVE KPI STRIP (y = 7.02 to 8.12)
+% ============================================================================
+% KPI 1: 3-Year Estimated Cost
+\path[rounded corners=4pt, fill=uglight, draw=ugnavy!45, line width=0.8pt]
+  (0.00, 7.02) rectangle (4.72, 8.12);
+\begin{scope}
+  \clip[rounded corners=4pt] (0.00, 7.02) rectangle (4.72, 8.12);
+  \fill[ugnavy] (0.00, 7.02) rectangle (0.16, 8.12);
+\end{scope}
+\node[anchor=west, text=ugslate, font=\sffamily\bfseries\scriptsize] at (0.34, 7.84)
+  {EST. 3-YEAR COST (4 UNITS)};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\normalsize] at (0.34, 7.36)
+  {\textasciitilde\$70,000};
+\node[anchor=east, text=ugslate, font=\sffamily\scriptsize] at (4.54, 7.36)
+  {BDT 84.0L};
+
+% KPI 2: Audit-Prep Savings (Illustrative)
+\path[rounded corners=4pt, fill=uglight, draw=ugteal!55, line width=0.8pt]
+  (5.02, 7.02) rectangle (9.74, 8.12);
+\begin{scope}
+  \clip[rounded corners=4pt] (5.02, 7.02) rectangle (9.74, 8.12);
+  \fill[ugteal] (5.02, 7.02) rectangle (5.18, 8.12);
+\end{scope}
+\node[anchor=west, text=ugslate, font=\sffamily\bfseries\scriptsize] at (5.36, 7.84)
+  {AUDIT-PREP SAVINGS (3-YR)};
+\node[anchor=west, text=ugteal!90!black, font=\sffamily\bfseries\normalsize] at (5.36, 7.36)
+  {\$90k-\$125k};
+\node[anchor=east, text=ugslate, font=\sffamily\scriptsize] at (9.56, 7.36)
+  {40-50\% cut};
+
+% KPI 3: Combined Ops Floor (Illustrative)
+\path[rounded corners=4pt, fill=ugteal!7, draw=ugteal!80, line width=0.9pt]
+  (10.04, 7.02) rectangle (14.76, 8.12);
+\begin{scope}
+  \clip[rounded corners=4pt] (10.04, 7.02) rectangle (14.76, 8.12);
+  \fill[ugteal] (10.04, 7.02) rectangle (10.20, 8.12);
+\end{scope}
+\node[anchor=west, text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (10.38, 7.84)
+  {COMBINED OPS FLOOR (3-YR)};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\normalsize] at (10.38, 7.36)
+  {\$130k-\$200k};
+\node[anchor=east, text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (14.58, 7.36)
+  {Illustrative};
+
+% KPI 4: Order Retention Sensitivity
+\path[rounded corners=4pt, fill=ugamber!8, draw=ugamber!80, line width=0.85pt]
+  (15.06, 7.02) rectangle (19.80, 8.12);
+\begin{scope}
+  \clip[rounded corners=4pt] (15.06, 7.02) rectangle (19.80, 8.12);
+  \fill[ugamber] (15.06, 7.02) rectangle (15.22, 8.12);
+\end{scope}
+\node[anchor=west, text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (15.40, 7.84)
+  {RETENTION SENSITIVITY};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\normalsize] at (15.40, 7.36)
+  {0.5\% Book};
+\node[anchor=east, text=ugslate, font=\sffamily\scriptsize] at (19.62, 7.36)
+  {Covers \$70k};
+
+% ============================================================================
+% PANEL A (LEFT): ANNUAL COST VS. ILLUSTRATIVE OPS SAVINGS MIDPOINT (x = 0.00 to 9.65)
+% ============================================================================
+\path[rounded corners=4.5pt, fill=white, draw=ugborder, line width=0.8pt]
+  (0.00, 0.00) rectangle (9.65, 6.72);
+\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\small] at (0.28, 6.54)
+  {A. Annual Estimated Cost vs. Illustrative Ops Savings (USD)};
+\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize] at (0.28, 6.14)
+  {Yr 1 = \textasciitilde\$8k pilot + \textasciitilde\$30k 4-unit setup; Yrs 2-3 hosting = \textasciitilde\$16k/yr};
+
+\begin{axis}[
+  at={(1.25cm, 1.02cm)},
+  anchor=south west,
+  scale only axis=true,
+  width=7.95cm,
+  height=3.85cm,
+  ybar=4pt,
+  bar width=16pt,
+  ymin=0,
+  ymax=82,
+  ytick={0, 20, 40, 60, 80},
+  yticklabels={\$0k, \$20k, \$40k, \$60k, \$80k},
+  xtick={1, 2, 3},
+  xticklabels={{Year 1\\[-1pt]\scriptsize(Pilot+Setup)}, {Year 2\\[-1pt]\scriptsize(Steady State)}, {Year 3\\[-1pt]\scriptsize(Steady State)}},
+  xticklabel style={align=center, font=\sffamily\footnotesize, text=ugnavy},
+  yticklabel style={font=\sffamily\scriptsize, text=ugslate},
+  enlarge x limits=0.25,
+  axis lines*=left,
+  axis line style={ugborder, line width=0.7pt},
+  tick style={ugborder},
+  ymajorgrids=true,
+  grid style={ugborder!60, dashed, line width=0.5pt},
+  legend style={
+    at={(0.50, 1.04)},
+    anchor=south,
+    draw=ugborder,
+    fill=uglight,
+    rounded corners=2pt,
+    font=\sffamily\scriptsize,
+    legend columns=3,
+    column sep=7pt,
+    inner xsep=5pt,
+    inner ysep=2.5pt
+  },
+  nodes near coords={\$\pgfmathprintnumber{\pgfplotspointmeta}k},
+  every node near coord/.append style={
+    font=\sffamily\bfseries\scriptsize,
+    yshift=2pt
+  }
+]
+  \addplot[fill=ugnavy, draw=ugnavy, nodes near coords style={text=ugnavy}]
+    coordinates {(1, 38) (2, 16) (3, 16)};
+  \addplot[fill=ugslate!55, draw=ugslate, nodes near coords style={text=ugslate}]
+    coordinates {(1, 22) (2, 43) (3, 43)};
+  \addplot[fill=ugteal, draw=ugteal, nodes near coords style={text=ugteal!85!black}]
+    coordinates {(1, 35) (2, 65) (3, 65)};
+  \legend{Est. Cost, Audit-Prep Mid, Ops + Hold Mid}
+\end{axis}
+
+% ============================================================================
+% PANEL B (RIGHT): 3-YEAR CUMULATIVE COST VS. ILLUSTRATIVE SENSITIVITY (x = 10.05 to 19.80)
+% ============================================================================
+\path[rounded corners=4.5pt, fill=white, draw=ugborder, line width=0.8pt]
+  (10.05, 0.00) rectangle (19.80, 6.72);
+\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\small] at (10.33, 6.54)
+  {B. 3-Year Cumulative Cost vs. Illustrative Savings (USD)};
+\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize] at (10.33, 6.14)
+  {Midpoint sensitivity curves for planning (illustrative, not guaranteed)};
+
+\begin{axis}[
+  at={(11.35cm, 1.00cm)},
+  anchor=south west,
+  scale only axis=true,
+  width=7.95cm,
+  height=3.52cm,
+  clip=false,
+  xmin=-0.22,
+  xmax=3.62,
+  ymin=0,
+  ymax=250,
+  ytick={0, 50, 100, 150, 200, 250},
+  yticklabels={\$0k, \$50k, \$100k, \$150k, \$200k, \$250k},
+  xtick={0, 1, 2, 3},
+  xticklabels={Start, Year 1, Year 2, Year 3},
+  xticklabel style={font=\sffamily\footnotesize, text=ugnavy},
+  yticklabel style={font=\sffamily\scriptsize, text=ugslate},
+  axis lines*=left,
+  axis line style={ugborder, line width=0.7pt},
+  tick style={ugborder},
+  ymajorgrids=true,
+  grid style={ugborder!60, dashed, line width=0.5pt},
+  legend style={
+    at={(0.50, 1.05)},
+    anchor=south,
+    draw=ugborder,
+    fill=uglight,
+    rounded corners=2pt,
+    font=\sffamily\scriptsize,
+    legend columns=2,
+    column sep=7pt,
+    inner xsep=5pt,
+    inner ysep=2.0pt
+  }
+]
+  % Ops + 0.5% Order Retention Sensitivity
+  \addplot[color=ugamber, line width=1.6pt, dashed, mark=diamond*, mark size=2.6pt,
+           mark options={solid, fill=ugamber}]
+    coordinates {(0, 0) (1, 40) (2, 130) (3, 220)};
+
+  % Combined Operational Savings Floor (Midpoint)
+  \addplot[color=ugteal, line width=2.2pt, mark=*, mark size=2.6pt,
+           mark options={solid, fill=ugteal}]
+    coordinates {(0, 0) (1, 35) (2, 100) (3, 165)};
+
+  % Audit-Prep Only (Midpoint)
+  \addplot[color=ugslate, line width=1.45pt, dashdotted, mark=square*, mark size=2.2pt,
+           mark options={solid, fill=ugslate}]
+    coordinates {(0, 0) (1, 22) (2, 65) (3, 108)};
+
+  % Cumulative Estimated Cost
+  \addplot[color=ugnavy, line width=1.7pt, mark=triangle*, mark size=2.6pt,
+           mark options={solid, fill=ugnavy}]
+    coordinates {(0, 0) (1, 38) (2, 54) (3, 70)};
+
+  \legend{+0.5\% Retention, Ops + Hold Mid, Audit-Prep Mid, Cumul. Cost}
+
+  % Year 3 endpoint labels (cleanly inside xmax = 3.62)
+  \node[anchor=west, text=ugamber!85!black, font=\sffamily\bfseries\scriptsize]
+    at (axis cs:3.06, 220) {\textasciitilde\$220k};
+  \node[anchor=west, text=ugteal!85!black, font=\sffamily\bfseries\scriptsize]
+    at (axis cs:3.06, 165) {\textasciitilde\$165k};
+  \node[anchor=west, text=ugslate, font=\sffamily\bfseries\scriptsize]
+    at (axis cs:3.06, 108) {\textasciitilde\$108k};
+  \node[anchor=west, text=ugnavy, font=\sffamily\bfseries\scriptsize]
+    at (axis cs:3.06, 70) {\$70k Cost};
+\end{axis}
+
+\end{tikzpicture}%
+}%

@@ -18,6 +18,7 @@ const RECEIPT = 'receipt:';
 const VALID_TYPES = new Set([
     'payroll_register', 'safety_inspection', 'chemical_inventory',
     'machine_maintenance', 'compliance_certificate',
+    'production_output', 'esg_utility_log',
 ]);
 
 function stableStringify(value) {
@@ -115,6 +116,9 @@ class DocCustody extends Contract {
             throw new Error(`grant ${a.grant_id} does not belong to the caller`);
         }
         if (grant.status !== 'active') throw new Error(`grant is ${grant.status}`);
+        if (a.record_id && grant.record_id !== a.record_id) {
+            throw new Error(`grant covers ${grant.record_id}, not ${a.record_id}`);
+        }
         if (grant.field_name !== a.field_name) {
             throw new Error(`grant covers ${grant.field_name}, not ${a.field_name}`);
         }

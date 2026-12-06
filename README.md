@@ -1,146 +1,87 @@
 # Breadcrumbs
 
-**A permissioned blockchain that proves nothing is missing.**
-
-Blockchain Olympiad Bangladesh submission · Team CookieMonsters · United International
-University, Dhaka.
+**Enterprise Compliance and Record Verification Platform: a permissioned compliance ledger that proves nothing is missing.**
 
 ---
 
-## The idea in one paragraph
+## The idea in plain English
 
-Bangladesh exports about 39 billion dollars of clothing a year, and every shipment rests on
-paperwork a buyer does not trust: wage registers, safety inspections, chemical inventories.
-So buyers send auditors instead, factories pay for audit after audit, and the documents
-behind them can still be edited afterwards.
+Bangladesh exports roughly $38.7 billion of apparel each year (EPB and BGMEA FY 2025-26), representing over 80% of national exports. Every shipment rests on internal factory records that buyers struggle to trust: payroll registers, safety inspections, chemical inventories, production output, and LEED/ESG utility logs. Because exported spreadsheets can be edited after the fact, brands send repeated auditors and factories absorb heavy overlapping audit costs.
 
-Breadcrumbs makes a factory's own internal records provable without publishing them. Only
-commitments go on the chain; the files stay in the factory. But the part we would defend
-hardest is not that a document can be proved genuine — notarisation services have done that
-for years. It is that a factory can be made to prove **nothing is missing**.
+Breadcrumbs makes internal factory records cryptographically verifiable without publishing raw files. Raw rows and worker personal information (PII) stay inside the factory's local private database (**Factory Private Vault**, encrypted at rest with AES-Fernet and erasable under Bangladesh Personal Data Protection Ordinance 2026). Only salted **Merkle roots** (compact mathematical fingerprints summarizing all rows in a file), **monthly period seals** (digital locks recording the exact count and fingerprint of all files filed in a month), single-field permissions, and verification receipts are anchored on the shared **permissioned ledger** (an access-controlled shared log held by authorized organizations). Standard notarization checks *"is this document authentic?"*. Breadcrumbs also answers *"is this every document for the month, and was anything withheld?"*.
 
-Every provenance system on the market answers *"is this document real?"*. None answers *"is
-this every document, and was anything withheld?"* — which is the question that matters,
-because the fraud that actually happens is not a forged register but a second one and a
-decision about which to show.
+## How completeness seals work
 
-## What that looks like
+Suppose a factory gives a buyer four genuine payroll registers out of five produced that month. Every hash check passes on standard document-notarization tools because all four files are real.
 
-A factory hands a buyer four payroll registers. All four are genuine. Every hash matches,
-every Merkle proof verifies. Every comparable system reports success.
-
-Breadcrumbs closes a reporting period into a **seal**: the contract enumerates every record
-the ledger holds for that site, type and period, refuses to close unless the declaration
-matches, and commits a count and a root. The buyer recomputes and the arithmetic does not
-add up. One register is missing, and nobody had to be trusted to notice.
+Breadcrumbs closes each reporting month with a **period seal**: the smart contract enumerates every record committed for that `(owner, site, record_type, period)` bucket and locks both the exact file count and a Merkle root over the sorted record IDs. If a single register is withheld, the buyer's recomputed count and root fail by direct arithmetic (`4 != 5`), without relying on a central operator. Legitimate late filings follow a visible, auditable three-step flow: **reopen -> commit -> amend**.
 
 ```bash
 cd "Breadcrumbs Project" && make setup && make demo   # watch Act 6
 ```
 
-## Four mechanisms, one piece of mathematics
+## Four cryptographic capabilities, one RSA group
 
-RSA gives a *group of unknown order*. That single object does four jobs, which is why RSA is
-here rather than a faster signature scheme:
-
-| | |
+| Mechanism | Plain-English Function |
 |---|---|
-| **Membership witnesses** | The whole record set commits to one number. A verifier holds 384 bytes instead of a copy of every commitment. |
-| **Non-membership witnesses** | "No such certificate was ever committed" becomes cryptographic evidence rather than a filing failure. A Merkle tree cannot answer this at any price. |
-| **Batching proofs** | An epoch of any size verifies in ~9 ms. Measured at 500 records: **403× faster** than recomputing, and flat as the count grows. |
-| **A delay function** | Hash chains prove order, not duration. This stops a colluding majority manufacturing months of history over a weekend. |
+| **Membership witnesses** | Compresses the full set of committed records into a single 384-byte **RSA accumulator** (a compact mathematical summary of many items), keeping verifier state constant in size. |
+| **Non-membership witnesses** | Proves a contested certificate or reference was never committed up to the current epoch using Bezout mathematical proofs. |
+| **Constant-time batch epochs** | Verifies an epoch of any size in ~9 ms (**403x faster** at 500 records than sequential recomputation). |
+| **Verifiable Delay Function (VDF)** | Enforces sequential, non-parallelizable computation between epochs so an operator cannot rapidly backdate months of compliance history. |
 
-Beside them sits the answer to the limitation every system of this kind concedes and none
-solves — that a ledger makes a record unchangeable but says nothing about whether it was
-true when written. Each record is counter-signed by a second organisation that is
-**assigned, not chosen**, from a commit–reveal seed no single member controls, and that
-loses more than four times what honest attestation earns if the record is later found false.
+To narrow first-mile data-entry risk, high-stakes registers (`payroll_register`, `safety_inspection`) and a random sample of routine records require counter-signatures from an **assigned witness** (an independent peer selected via shared **commit-reveal randomness** so no factory can pick a preferred signer), paired with asymmetric reputation penalties if a record is later found falsified.
 
-That does not make records true. It converts unilateral falsification into two-party
-collusion that is recorded and attributable, and we say it in exactly those words.
+## Enterprise capabilities
 
-## Two attacks in our own test suite succeed, and a third is bounded
+- **7 RMG & Textile Register Schemas**: `payroll_register`, `safety_inspection`, `chemical_inventory`, `machine_maintenance`, `production_output`, `esg_utility_log`, and `compliance_certificate` (with 1-click CSV templates and ERP export mapping notes).
+- **Hybrid Vault + Blockchain Architecture**: Off-chain AES-Fernet encrypted Factory Private Vault (`documents.rows` and per-row 128-bit cryptographic salts) paired with persistent SQLite block storage, validation codes, and replay protection (`DUPLICATE_TXID`) on-chain.
+- **5-Role Capability RBAC & Stakeholder Sync**: Strict role boundaries across Factory Compliance Officer, International Buyer, Accredited Auditor, Industry Consortium Administrator, and Regulatory Observer (zero factory document IDs or worker PII), with cursor-paginated `/api/enterprise/sync/slice`, SHA-256 stamped `/api/enterprise/sync/export`, and hash-chained operational `audit_events`.
+- **18 KB CPU Anomaly Triage Model & Continuity Gate**: Runs in ~1 ms per document on standard CPUs with zero GPU cost to prioritize human review, governed by a multi-organization signed **Continuity Gate** (a 3-of-5 voting check that blocks updates whose accuracy drops on prior compliance tasks).
+- **Bilingual (`বাংলা | EN`) UI & Configurable Authentication**: 1-click evaluation sign-in (`/api/auth/quick-login`) with optional production RFC-6238 TOTP multi-factor authentication (`BREADCRUMBS_ENFORCE_TOTP=true`).
 
-They are in the report as successes, and `make attacks` runs them:
+## Operational security boundaries and constraints
 
-- A colluding assigned witness is **not stopped**. Nothing in this design class can stop it.
-  What changes is that falsification now needs two organisations rather than one, both
-  named, and the witness loses more than honest attestation ever earned.
-- Whoever holds the factorisation of the accumulator modulus **can forge** a membership
-  witness — against the accumulator alone. It still fails the ledger check and the anchored
-  index, which is why the accumulator is an accelerator and never the authority.
-- A model poisoned just inside the Continuity Gate's tolerance is **promoted once**, and
-  should be: that is the tolerance doing its job. Repeating it no longer works. The gate now
-  bounds cumulative drift against each task's best-ever score as well as per-round loss, so
-  an attacker giving up slightly less than the tolerance every round is capped rather than
-  unbounded. Bounded, not eliminated.
+Three attack scenarios in `make attacks` test explicit system boundaries and documented mitigations:
 
-A security section where everything fails is not evidence of a secure system.
+- **Colluding assigned witness**: Not prevented by cryptography alone; converted from unilateral alteration into attributable two-organization collusion with >4x reputation penalty (`-800` vs. `+180` valid attestation).
+- **Trusted-dealer trapdoor**: Holding the RSA modulus factorization can forge check 2 (accumulator witness) in isolation, so acceptance requires agreement across all three independent checks: ledger root, accumulator witness, and anchored epoch index.
+- **Slow-drift model poisoning**: A candidate update within a single-round tolerance may pass once, while persistent cumulative high-water marks bound repeated degradation across rounds.
 
 ## Repository
 
 ```
-├── main.tex                  The report. Compiles on Overleaf with pdfLaTeX.
-├── supplementary.tex         Reproduction, parameters, the full attack catalogue.
-├── results.tex               GENERATED. Every measured number in the report.
-├── results/                  Benchmark output as JSON, plus an index of macros.
-├── ref.bib                   Bibliography.
-├── figures/                  TikZ sources.
-└── Breadcrumbs Project/      The system.
-    ├── model/                Ledger, chaincode, accumulator, Merkle, learning plane.
-    ├── backend/              FastAPI + SQLite. Wraps model/, never reimplements it.
-    ├── frontend/             React + TypeScript client. Reads every figure from the API.
-    ├── data/                 The corpus generator, and the 20,000-document corpus.
-    ├── docs/                 Future work, and the figure specifications.
-    ├── AUDIT.md              Security review: findings, fixes, what is still open.
-    ├── DEPLOY.md             Putting it on the internet, including the AI.
-    ├── Dockerfile            The whole thing in one container.
-    └── SETUP.md              A fresh machine.
+├── Breadcrumbs Project/      Working system
+│   ├── model/                Permissioned ledger, chaincode, Merkle, RSA accumulator/VDF, Continuity Gate
+│   ├── backend/              FastAPI + SQLite vault + AES-Fernet + RFC-6238 TOTP + /api/enterprise/*
+│   ├── frontend/             Bilingual (বাংলা | EN) React + TypeScript client
+│   ├── data/                 Synthetic RMG corpus generator and 25-feature extractor
+│   ├── ARCHITECTURE.md       Hybrid Vault vs. Blockchain enterprise architecture
+│   ├── AUDIT.md              Security review: findings, fixes, and open limits
+│   ├── DEPLOY.md             Production & Docker deployment guide
+│   ├── ENTERPRISE_DEPLOYMENT.md  United Group multi-plant deployment runbook
+│   └── SETUP.md              Fresh machine setup
+├── run.py                    One-command launcher (API + web app)
+└── results/                  Measured benchmark outputs
 ```
 
-## Running it
+## Running the platform
 
 ```bash
-python3 run.py    # the product: API and web app together, one Ctrl-C stops both
+python3 run.py    # starts API (:8000) and web app (:5173); Ctrl-C stops both
 ```
 
-Or, for the parts:
+Or run components directly:
 
 ```bash
 cd "Breadcrumbs Project"
-make setup      # venv, dependencies, node modules
-make demo       # twelve acts, end to end, on a real ledger
-make test       # 273 tests
-make attacks    # only the tests that attack the system
-make bench      # measure everything; regenerates results.tex
+make setup      # Python venv, dependencies, frontend node modules
+make demo       # 12-act end-to-end ledger walkthrough
+make test       # full model + backend test suite
+make attacks    # security attack tests
 make api        # backend on :8000
 make web        # frontend on :5173
-
-python -m model.run train   # train the detector: 25 seconds, CPU, no GPU
-python -m model.run --help  # evaluation, adversary scoring, benchmarks
 ```
 
-Deploying it, including what "deploying the AI" actually means, is in
-`Breadcrumbs Project/DEPLOY.md`. Using it — what each screen is called, what each
-of the five roles can do, and where the line between reading a figure and proving
-one falls — is in `Breadcrumbs Project/docs/using-the-app.md`, and the product
-walks you through the same thing itself from the home page.
+---
 
-No Docker required. The report's numbers regenerate from `make bench` — nothing in the
-document is typed by hand, and an unmeasured figure renders as a bold `??` on the page.
-
-## Honest positioning
-
-`model/ledger/` is a permissioned blockchain written in Python, modelled on Hyperledger
-Fabric's execute–order–validate architecture. **It is Fabric-modelled, not Fabric.** The same
-three chaincodes are also written as real Fabric contracts in `model/fabric/` with a
-docker-compose network, and no Fabric peer has ever run them. Where a number comes from the
-Python chain, that is what we claim.
-
-All learning results are on invented data, and our own probe cannot yet separate "the
-mechanism works" from "this data is easy to summarise". `Breadcrumbs Project/docs/future_works.md`
-sets out what closes that.
-
-## Team
-
-Ahbab, Ruhi, Rohan, Ishmam, Adnan — United International University, Dhaka.
+**Breadcrumbs | Enterprise Compliance & Record Verification Platform**

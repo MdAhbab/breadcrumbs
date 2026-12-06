@@ -17,6 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from jose import JWTError, jwt
 
 # The model package lives one directory up; it is the system, not a dependency
 # of the API, so it is imported rather than vendored.
@@ -24,13 +25,14 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:  # allows running without an editable install
     sys.path.insert(0, str(_ROOT))
 
-from . import world  # noqa: E402
-from .config import settings  # noqa: E402
+from . import audit, security, world  # noqa: E402
+from .config import ROLES, settings  # noqa: E402
 from .db import SessionLocal, init_db  # noqa: E402
 from .ledger_service import LedgerError  # noqa: E402
 from .routers import (  # noqa: E402
     anchor,
     auth,
+    enterprise,
     governance,
     ledger,
     models,
@@ -59,9 +61,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Breadcrumbs",
     description=(
-        "A permissioned ledger that makes a garment factory's own records provable "
-        "without publishing them, and a shared detector whose promotion rule is "
-        "enforced on-chain. All data is invented."
+        "Enterprise permissioned compliance ledger and Continuity-Gated CPU anomaly "
+        "triage platform. Proves factory records and monthly completeness without "
+        "publishing raw files. Bundled evaluation dataset is synthetic."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -70,6 +72,31 @@ app = FastAPI(
 # Paths that mean something before the world exists: the health check that
 # reports the build, the sign-in that needs no ledger, and the docs.
 _ALWAYS_OPEN = ("/api/health", "/api/auth/", "/docs", "/openapi.json", "/redoc")
+
+
+def _sanitize_audit_path(path: str) -> str:
+    """Strip dynamic record or bucket IDs from API paths before logging."""
+    parts = [p for p in path.split("/") if p]
+    if len(parts) >= 3 and parts[0] == "api" and parts[1] in {
+        "records", "grants", "seals", "requests", "receipts",
+    }:
+        return f"/api/{parts[1]}/*"
+    return path
+
+
+def _actor_from_request(request: Request) -> tuple[str, str]:
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("bearer "):
+        return "anonymous", "unknown"
+    token = header.split(" ", 1)[1].strip()
+    try:
+        claims = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+    except JWTError:
+        return "anonymous", "unknown"
+    role = claims.get("role")
+    if role in ROLES:
+        return str(role), ROLES[role]["msp_id"]
+    return "anonymous", "unknown"
 
 
 @app.middleware("http")
@@ -98,11 +125,41 @@ async def hold_until_built(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def enterprise_security_headers(request: Request, call_next):
+    """
+    Attach enterprise HTTP security headers to every response and record
+    HTTP 403 access denials into the tamper-evident audit chain.
+    """
+    response = await call_next(request)
+    for header, value in security.SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
+
+    if response.status_code == 403 and request.url.path.startswith("/api/"):
+        role, msp_id = _actor_from_request(request)
+        safe_path = _sanitize_audit_path(request.url.path)
+        try:
+            with SessionLocal() as session:
+                audit.record_event(
+                    session,
+                    actor_role=role,
+                    actor_msp=msp_id,
+                    action="access.denied",
+                    resource_kind="access_control",
+                    resource_id=f"{request.method}:{safe_path}",
+                    outcome="denied",
+                    detail=f"HTTP 403 on {request.method} {safe_path}",
+                )
+        except Exception:  # noqa: BLE001 - never turn a 403 into a 500
+            pass
+    return response
+
+
 # Registered last, which in Starlette means outermost: the middleware added most
 # recently wraps everything before it. That ordering matters here. The 503 above
 # is a JSONResponse returned without calling the rest of the stack, so with CORS
 # on the inside the browser saw "blocked by CORS policy" instead of the sentence
-# explaining that the ledger was still being built — turning a designed waiting
+# explaining that the ledger was still being built, turning a designed waiting
 # state into an unexplained failure on every screen.
 app.add_middleware(
     CORSMiddleware,
@@ -137,6 +194,7 @@ for router in (
     governance.router,
     ledger.router,
     workspace.router,
+    enterprise.router,
 ):
     app.include_router(router, prefix="/api")
 

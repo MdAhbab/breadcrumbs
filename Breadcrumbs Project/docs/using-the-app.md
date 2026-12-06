@@ -156,3 +156,28 @@ At the top of any document you can open:
   before you press it.
 
 At the foot of the same screen is the confirmation of review described above.
+
+---
+
+## Enterprise stakeholder sync & operations
+
+Every role also has **Stakeholder sync** (`/enterprise/sync`) in the main navigation, alongside a **Bangla and English (`বাংলা | EN`)** language toggle in the header for factory floor accessibility.
+
+### What Stakeholder sync shows
+
+1. **Compliance & DPP readiness banner** (`/api/enterprise/readiness`): Displays closed versus open reporting periods, assigned witness counter-signature coverage, CPU anomaly detector status, schema coverage across all six register types, and European Union Digital Product Passport (DPP) and LEED readiness indicators.
+2. **Centralized Factory Vault vs. Permissioned Blockchain split** (`/api/enterprise/architecture`): Shows live entity counts inside the encrypted, erasable off-chain Factory Vault (`documents.rows`, `documents.salts`, `buyer_requests`, `review_confirmations`, `audit_events`) beside the immutable on-chain proof records (`doccustody` Merkle roots, Period Seals, Field Grants, Verification Receipts, Witness Assignments, `anchor` RSA-3072 Accumulator epochs, and `fedmodel` Continuity Gate promotions).
+3. **Stakeholder access & sync matrix**: Highlights the signed-in role across all five stakeholder tiers (`factory`, `buyer`, `auditor`, `consortium`, `regulator`) and states the exact off-chain and on-chain boundaries enforced at the API capability layer.
+4. **Authorized delta sync feed & signed passport export** (`/api/enterprise/sync/slice` and `/api/enterprise/sync/export`): Lists only the records, seals, receipts, or governance epochs authorized for the caller's organization, with one-click download of a SHA-256 digest-stamped JSON Compliance Passport for ERP, PLM, or EU DPP ingestion.
+5. **Tamper-evident security audit trail** (`/api/enterprise/audit-log`): Available to `factory`, `auditor`, `consortium`, and `regulator` roles (strictly scoped so regulators and consortium administrators inspect integrity and governance events with zero worker PII). Every entry is hash-chained (`prev_hash` to `entry_hash`) and verified automatically.
+
+### Streamlined factory floor routines
+
+* **Daily quick-actions strip (`Dashboard`)**: Gives factory compliance clerks direct one-click shortcuts to upload a register, close a month-end seal, answer pending buyer requests, or inspect Stakeholder Sync without hunting through menus.
+* **One-click CSV templates (`Upload a document`)**: Provides instant downloadable CSV templates (`/api/enterprise/templates`) for all six enterprise schemas (`payroll_register`, `safety_inspection`, `chemical_inventory`, `machine_maintenance`, `production_output`, and `esg_utility_log`). Clerks export or fill a standard spreadsheet, compute row fingerprints locally, and anchor the Merkle root while keeping the raw file inside the factory LAN.
+* **Completing a reopened month-end seal (`Month-end closing`)**: When a late register requires reopening a closed month, the screen guides staff through all three steps in sequence: (1) reopen the seal with a recorded reason, (2) upload the late register, and (3) press **Complete amendment & re-seal month** (`POST /api/seals/{bucket}/amend`) to lock the updated count and root onto the ledger with the amendment permanently tallied.
+
+### Sign-in modes and operational scripts
+
+* **Frictionless evaluation vs. production TOTP MFA**: By default (`BREADCRUMBS_ENFORCE_TOTP=false`), sign-in stays frictionless for rapid evaluation and pilot workshops. Setting `BREADCRUMBS_ENFORCE_TOTP=true` with `BREADCRUMBS_TOTP_SECRET` in `.env.enterprise` enforces RFC-6238 six-digit TOTP codes from Google or Microsoft Authenticator on external gateways.
+* **Production operations (`ops/`)**: System administrators deploy the full TLS 1.3 stack via `docker-compose.enterprise.yml`, generate keys via `ops/generate_secrets.sh`, run or verify encrypted nightly SQLite/PostgreSQL snapshots via `ops/backup_vault.sh`, and validate readiness and zero-PII boundaries via `ops/verify_readiness.sh`. See `ENTERPRISE_DEPLOYMENT.md` for hardware specifications and operating procedures.

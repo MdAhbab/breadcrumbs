@@ -16,6 +16,7 @@ const Access = lazy(() => import('./pages/Access'));
 const Anchor = lazy(() => import('./pages/Anchor'));
 const AuditorBench = lazy(() => import('./pages/AuditorBench'));
 const Chamber = lazy(() => import('./pages/Chamber'));
+const EnterpriseSync = lazy(() => import('./pages/EnterpriseSync'));
 const GateDecisionPage = lazy(() => import('./pages/GateDecision'));
 const LedgerExplorer = lazy(() => import('./pages/LedgerExplorer'));
 const Lightbox = lazy(() => import('./pages/Lightbox'));
@@ -87,6 +88,7 @@ export default function App() {
             <Route path="/model/registry" element={<ModelRegistry />} />
             <Route path="/periods" element={<Periods />} />
             <Route path="/anchor" element={<Anchor />} />
+            <Route path="/enterprise/sync" element={<EnterpriseSync />} />
             <Route path="/ledger" element={<LedgerExplorer />} />
           </Route>
         </Route>

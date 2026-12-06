@@ -42,6 +42,7 @@ GROUP = "acc_group"
 STATE = "acc_state"
 DIGEST = "epoch_digest:"
 ANCHORED = "anchored:"
+ANCHOR_PARAMS = "anchor_params"
 
 RECORD = "record:"
 SEAL = "seal:"
@@ -117,7 +118,21 @@ def init_group(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         "the ceremony transcript describes different parameters",
     )
 
-    ctx.put(GROUP, {"params": params, "transcript": args["transcript"]})
+    group_record: dict[str, Any] = {"params": params, "transcript": args["transcript"]}
+    if args.get("minimum_iterations") is not None:
+        min_iters = int(args["minimum_iterations"])
+        ctx.require(min_iters >= 1, "minimum_iterations must be at least 1")
+        group_record["minimum_iterations"] = min_iters
+        ctx.put(
+            ANCHOR_PARAMS,
+            {
+                "minimum_iterations": min_iters,
+                "updated_by": ctx.caller_msp,
+                "updated_at": args["timestamp"],
+            },
+        )
+
+    ctx.put(GROUP, group_record)
     ctx.put(
         STATE,
         {
@@ -131,10 +146,58 @@ def init_group(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     return {"parameters_hash": args["parameters_hash"], "epoch": 0}
 
 
+def set_anchor_params(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
+    """Set channel-level anchor policy parameters (consortium-only)."""
+    ctx.require(
+        ctx.msp.org_kind(ctx.caller_msp) == "consortium",
+        "only the consortium may configure anchor parameters",
+    )
+    min_iters = int(args["minimum_iterations"])
+    ctx.require(min_iters >= 1, "minimum_iterations must be at least 1")
+    entry = {
+        "minimum_iterations": min_iters,
+        "updated_by": ctx.caller_msp,
+        "updated_at": args["timestamp"],
+    }
+    ctx.put(ANCHOR_PARAMS, entry)
+    return entry
+
+
 def _group(ctx: Context) -> RSAGroup:
     stored = ctx.get(GROUP)
     ctx.require(stored is not None, "accumulator parameters have not been installed")
     return RSAGroup.from_dict(stored["params"])
+
+
+def _configured_minimum_iterations(ctx: Context) -> int:
+    """
+    Channel-policy floor for VDF beacon iterations.
+
+    Reads channel configuration (`__config__`), dedicated `anchor_params` state,
+    and group metadata (`acc_group`) so a publisher cannot undercut consortium
+    policy by submitting a lower `minimum_iterations` argument. Returns 0 when
+    no policy floor has been configured.
+    """
+    candidates: list[int] = [0]
+    config = ctx.get("__config__")
+    if isinstance(config, dict):
+        if config.get("minimum_iterations") is not None:
+            candidates.append(int(config["minimum_iterations"]))
+        if config.get("anchor_minimum_iterations") is not None:
+            candidates.append(int(config["anchor_minimum_iterations"]))
+        nested = config.get("anchor_params")
+        if isinstance(nested, dict) and nested.get("minimum_iterations") is not None:
+            candidates.append(int(nested["minimum_iterations"]))
+
+    anchor_params = ctx.get(ANCHOR_PARAMS)
+    if isinstance(anchor_params, dict) and anchor_params.get("minimum_iterations") is not None:
+        candidates.append(int(anchor_params["minimum_iterations"]))
+
+    group_entry = ctx.get(GROUP)
+    if isinstance(group_entry, dict) and group_entry.get("minimum_iterations") is not None:
+        candidates.append(int(group_entry["minimum_iterations"]))
+
+    return max(candidates)
 
 
 # --------------------------------------------------------------------------
@@ -173,6 +236,7 @@ def advance_epoch(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 
     for entry in entries:
         kind, key = entry["kind"], entry["key"]
+        seal_version: int | None = None
         if kind == "record":
             stored = ctx.get(RECORD + key)
             ctx.require(stored is not None, f"no committed record {key}")
@@ -181,6 +245,7 @@ def advance_epoch(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             stored = ctx.get(SEAL + key)
             ctx.require(stored is not None, f"no sealed period {key}")
             payload = seal_element(stored)
+            seal_version = int(stored["version"])
         else:
             raise ChaincodeError(f"cannot accumulate a {kind}")
 
@@ -195,7 +260,10 @@ def advance_epoch(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 
         seen.add(prime)
         primes.append(prime)
-        accumulated.append({"kind": kind, "key": key, "prime_hex": entry["prime_hex"]})
+        item: dict[str, Any] = {"kind": kind, "key": key, "prime_hex": entry["prime_hex"]}
+        if seal_version is not None:
+            item["seal_version"] = seal_version
+        accumulated.append(item)
 
     ctx.require(
         verify_batch_update(group, previous, primes, claimed, args["proof"]),
@@ -261,8 +329,13 @@ def publish_beacon(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     y = int(args["output_hex"], 16)
     ok, why = delay.verify(group, x, y, args["proof"])
     ctx.require(ok, f"delay proof rejected: {why}")
+
+    config_min = _configured_minimum_iterations(ctx)
+    raw_arg_min = args.get("minimum_iterations")
+    arg_min = 1 if raw_arg_min is None else int(raw_arg_min)
+    required_min = max(config_min, arg_min)
     ctx.require(
-        int(args["proof"]["iterations"]) >= int(args["minimum_iterations"]),
+        int(args["proof"]["iterations"]) >= required_min,
         "the delay proof claims less work than the consortium requires per epoch",
     )
 
@@ -271,12 +344,18 @@ def publish_beacon(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         "input_hex": format(x, "x"),
         "output_hex": args["output_hex"],
         "iterations": int(args["proof"]["iterations"]),
+        "minimum_iterations_enforced": required_min,
         "proof": args["proof"],
         "published_at": args["timestamp"],
         "published_by": ctx.caller_msp,
     }
     ctx.put(DIGEST + str(epoch), updated)
-    return {"epoch": epoch, "iterations": updated["beacon"]["iterations"], "verified": True}
+    return {
+        "epoch": epoch,
+        "iterations": updated["beacon"]["iterations"],
+        "minimum_iterations_enforced": required_min,
+        "verified": True,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -288,6 +367,13 @@ def get_state(ctx: Context, args: dict[str, Any]) -> Any:
 
 def get_group(ctx: Context, args: dict[str, Any]) -> Any:
     return ctx.get(GROUP)
+
+
+def get_anchor_params(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "minimum_iterations": _configured_minimum_iterations(ctx),
+        "anchor_params": ctx.get(ANCHOR_PARAMS),
+    }
 
 
 def get_digest(ctx: Context, args: dict[str, Any]) -> Any:
@@ -302,15 +388,106 @@ def is_anchored(ctx: Context, args: dict[str, Any]) -> Any:
     return ctx.get(ANCHORED + args["prime_hex"])
 
 
+def list_anchored_primes(
+    ctx: Context, args: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Return every anchored element in deterministic (epoch, prime_hex) order."""
+    params = args or {}
+    entries = [v for _, v in ctx.range(ANCHORED)]
+    if params.get("epoch") is not None:
+        target_epoch = int(params["epoch"])
+        entries = [e for e in entries if int(e["epoch"]) == target_epoch]
+    if kind := params.get("kind"):
+        entries = [e for e in entries if e["kind"] == kind]
+    return sorted(entries, key=lambda e: (int(e["epoch"]), e["prime_hex"]))
+
+
+def list_unanchored(
+    ctx: Context, args: dict[str, Any] | list[Any] | tuple[Any, ...] | None = None
+) -> list[Any]:
+    """
+    Bulk helper for batch epoch preparation.
+
+    Two call forms:
+      - Prime filter: pass a list/tuple of primes (`list_unanchored(ctx, primes)`)
+        or `{"primes": [...]}` via chaincode query to return only the primes not
+        yet present in the anchored index.
+      - Channel discovery: pass `{}` (optionally with `kind` and/or `owner_msp`)
+        to list committed records and sealed periods that have not yet been
+        accumulated into an epoch.
+    """
+    if isinstance(args, (list, tuple)):
+        primes: list[Any] = list(args)
+        return [
+            p
+            for p in primes
+            if ctx.get(ANCHORED + (format(p, "x") if isinstance(p, int) else str(p))) is None
+        ]
+
+    params = args or {}
+    if "primes" in params:
+        return [
+            p
+            for p in params["primes"]
+            if ctx.get(ANCHORED + (format(p, "x") if isinstance(p, int) else str(p))) is None
+        ]
+
+    wanted_kind = params.get("kind")
+    wanted_owner = params.get("owner_msp")
+    anchored_entries = [v for _, v in ctx.range(ANCHORED)]
+    anchored_records = {e["key"] for e in anchored_entries if e["kind"] == "record"}
+    anchored_seal_versions = {
+        (e["key"], int(e.get("seal_version", 1)))
+        for e in anchored_entries
+        if e["kind"] == "seal"
+    }
+
+    out: list[dict[str, Any]] = []
+    if wanted_kind in (None, "record"):
+        for _, rec in ctx.range(RECORD):
+            if wanted_owner and rec["owner_msp"] != wanted_owner:
+                continue
+            if rec["record_id"] not in anchored_records:
+                out.append(
+                    {
+                        "kind": "record",
+                        "key": rec["record_id"],
+                        "owner_msp": rec["owner_msp"],
+                        "bucket": rec["bucket"],
+                        "record_type": rec["record_type"],
+                        "period": rec["period"],
+                    }
+                )
+    if wanted_kind in (None, "seal"):
+        for _, seal in ctx.range(SEAL):
+            if wanted_owner and seal["owner_msp"] != wanted_owner:
+                continue
+            if (seal["bucket"], int(seal["version"])) not in anchored_seal_versions:
+                out.append(
+                    {
+                        "kind": "seal",
+                        "key": seal["bucket"],
+                        "owner_msp": seal["owner_msp"],
+                        "version": int(seal["version"]),
+                        "status": seal["status"],
+                    }
+                )
+    return sorted(out, key=lambda item: (item["kind"], item["key"]))
+
+
 _ROUTES = {
     "init_group": init_group,
+    "set_anchor_params": set_anchor_params,
     "advance_epoch": advance_epoch,
     "publish_beacon": publish_beacon,
     "get_state": get_state,
     "get_group": get_group,
+    "get_anchor_params": get_anchor_params,
     "get_digest": get_digest,
     "list_digests": list_digests,
     "is_anchored": is_anchored,
+    "list_anchored_primes": list_anchored_primes,
+    "list_unanchored": list_unanchored,
 }
 
 

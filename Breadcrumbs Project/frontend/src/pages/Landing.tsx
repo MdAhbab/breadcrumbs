@@ -4,7 +4,9 @@ import Lenis from 'lenis';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { LangSwitch } from '../components/Shell';
 import { StartWalkthrough } from '../components/TourBar';
+import { useLang } from '../lib/i18n';
 import { useBelow, useReducedMotion } from '../lib/useMotionPref';
 import './landing.css';
 
@@ -15,22 +17,13 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * The front door.
  *
- * This page had become a summary of the report rather than an introduction to
- * the product. It carried a competitor matrix, a list of the system's own
- * unsolved limitations, the corpus seed and manifest digest, a toggle
- * demonstrating the Wüst–Gervais test for whether a blockchain is justified,
- * and a simulator of the machine-learning gate. Every one of those is true and
- * worth publishing, and none of them answers the question somebody arriving
- * here actually has, which is: what is this, and what would I do with it?
- *
- * So the page is now an introduction. What the problem is, what Breadcrumbs
- * does about it, the four steps of using it, and who each step belongs to. A
- * reader who has never heard of a Merkle tree should be able to finish it and
- * explain the product to somebody else. The engineering detail did not go
- * anywhere — it is in the report, in the walkthrough, and on the screens
- * themselves, where somebody who wants it will be looking for it.
+ * Introduces the problem, what Breadcrumbs does about it, the four steps of
+ * using it, and who each step belongs to. A reader who has never heard of a
+ * Merkle tree should be able to finish it and explain the product plainly.
+ * The deeper cryptographic detail lives inside the walkthrough and workspaces.
  */
 export default function Landing() {
+  const { isBn, tr } = useLang();
   const reduced = useReducedMotion();
   // Phones only. A single-draw-call instanced mesh is comfortable on a tablet;
   // it is the small, thermally-limited devices that need the still instead.
@@ -88,8 +81,7 @@ export default function Landing() {
       });
 
       // The two copy beats hold while the weave advances beneath. Each fades
-      // in, holds, and fades out before the top edge can cut it in half — a
-      // paragraph sliced by the viewport reads as a rendering fault.
+      // in, holds, and fades out before the top edge can cut it in half.
       gsap.utils.toArray<HTMLElement>('.beat-copy').forEach((el) => {
         gsap
           .timeline({
@@ -125,9 +117,14 @@ export default function Landing() {
       <header className={`lhead ${stuck ? 'is-stuck' : ''}`}>
         <div className="shell lhead__in">
           <Link to="/" className="lhead__mark">Breadcrumbs</Link>
-          <nav className="lhead__nav" aria-label="Primary">
-            <Link to="/verify/vr-001" className="lhead__link">See a real check</Link>
-            <Link to="/login" className="btn btn--onDark btn--sm">Sign in</Link>
+          <nav className="lhead__nav" aria-label={tr('Primary', 'প্রধান নেভিগেশন')}>
+            <Link to="/verify/vr-001" className="lhead__link">
+              {tr('See a real check', 'লাইভ যাচাই দেখুন')}
+            </Link>
+            <LangSwitch dark />
+            <Link to="/login" className="btn btn--onDark btn--sm">
+              {tr('Sign in', 'প্রবেশ করুন')}
+            </Link>
           </nav>
         </div>
       </header>
@@ -150,24 +147,22 @@ export default function Landing() {
           <div className="shell">
             <div className="hero">
               <h1 className="hero-type">
-                Prove one line.
+                {tr('Prove one line.', 'একটি তথ্য প্রমাণ করুন।')}
                 <br />
-                Reveal nothing else.
+                {tr('Reveal nothing else.', 'বাকি সব গোপন রাখুন।')}
               </h1>
               <p className="lead hero__lede">
-                A factory can prove its paperwork is real without handing it over.
-                Nobody has to take its word for it.
+                {tr(
+                  'A factory can prove its paperwork is real without handing it over. Nobody has to take its word for it.',
+                  'কারখানা মূল ফাইল হস্তান্তর না করেই নথির সত্যতা প্রমাণ করতে পারে। কারো মুখের কথার ওপর ভরসা করতে হয় না।',
+                )}
               </p>
-              {/* The walkthrough is first, and it is the primary button. A
-                  visitor who has not seen the product cannot pick one of five
-                  roles, and "see a verification" drops them at the end of a
-                  story whose beginning they have not been told. */}
               <div className="hero__actions">
                 <StartWalkthrough className="btn btn--primary btn--lg">
-                  Show me how it works
+                  {tr('Show me how it works', 'কীভাবে কাজ করে দেখুন')}
                 </StartWalkthrough>
                 <Link to="/login" className="btn btn--onDark btn--lg">
-                  Sign in
+                  {tr('Sign in', 'প্রবেশ করুন')}
                 </Link>
               </div>
             </div>
@@ -181,15 +176,19 @@ export default function Landing() {
         <section className="beat beat--copy">
           <div className="shell">
             <div className="beat-copy">
-              <p className="stamp-type beat__num">The problem</p>
-              <h2>Nobody believes the paperwork.</h2>
+              <p className="stamp-type beat__num">{tr('The problem', 'মূল সমস্যা')}</p>
+              <h2>{tr('Nobody believes the paperwork.', 'কাগজপত্রে কেউ আর ভরসা করে না।')}</h2>
               <p className="lead">
-                A brand cannot tell if a wage sheet is the real one. So it sends auditors,
-                again and again. The documents can still be edited afterwards.
+                {tr(
+                  'A brand cannot tell if a wage sheet is the real one. So it sends auditors, again and again. The documents can still be edited afterwards.',
+                  'একটি বেতন রেজিস্টার আসল কিনা তা বায়ার নিশ্চিত হতে পারে না। তাই বারবার অডিটর পাঠাতে হয়। তবু পরে নথি বদলে দেওয়ার সুযোগ থেকে যায়।',
+                )}
               </p>
               <p className="lead beat__muted">
-                The usual fraud is not a fake wage sheet. It is a second one, and a choice
-                about which to show.
+                {tr(
+                  'The usual fraud is not a fake wage sheet. It is a second one, and a choice about which to show.',
+                  'সাধারণত জালিয়াতি মানে ভুয়া কাগজ নয়। বরং একই মাসের দুটি আলাদা খাতা রাখা এবং সুবিধামতো একটি দেখানো।',
+                )}
               </p>
             </div>
           </div>
@@ -199,15 +198,24 @@ export default function Landing() {
         <section className="beat beat--copy beat--right">
           <div className="shell">
             <div className="beat-copy">
-              <p className="stamp-type beat__num">The idea</p>
-              <h2>Publish a fingerprint. Keep the file.</h2>
+              <p className="stamp-type beat__num">{tr('The idea', 'সমাধানের মূল ভাবনা')}</p>
+              <h2>
+                {tr(
+                  'Publish a fingerprint. Keep the file.',
+                  'ফিঙ্গারপ্রিন্ট প্রকাশ করুন। মূল ফাইল নিজের কাছে রাখুন।',
+                )}
+              </h2>
               <p className="lead">
-                The file stays in the factory. Only its fingerprint goes on the ledger.
-                A fingerprint cannot be turned back into the file.
+                {tr(
+                  'The file stays in the factory. Only its cryptographic fingerprint goes on the ledger. A one-way fingerprint does not reveal or rebuild the file.',
+                  'মূল ফাইল কারখানার নিজস্ব ভল্টেই থাকে। শুধু এর ক্রিপ্টোগ্রাফিক ফিঙ্গারপ্রিন্ট লেজারে যায়। একমুখী ফিঙ্গারপ্রিন্ট থেকে মূল ফাইল পুনরুদ্ধার করা যায় না।',
+                )}
               </p>
               <p className="lead beat__accent">
-                Later the factory can share one figure and prove it came from that file.
-                Everything else stays private.
+                {tr(
+                  'Later the factory can share one figure and prove it came from that file. Everything else stays private.',
+                  'পরে কারখানা কেবল একটি নির্দিষ্ট তথ্য শেয়ার করে প্রমাণ দিতে পারে যে তা আসল ফাইল থেকেই এসেছে। বাকি সবকিছু গোপন থাকে।',
+                )}
               </p>
             </div>
           </div>
@@ -219,11 +227,13 @@ export default function Landing() {
         <div className="shell">
           <div className="section-head" data-rise>
             <div>
-              <p className="stamp-type section-head__eyebrow">How it works</p>
-              <h2>Four steps.</h2>
+              <p className="stamp-type section-head__eyebrow">{tr('How it works', 'কাজের ধাপ')}</p>
+              <h2>{tr('Four steps.', 'চারটি সহজ ধাপ।')}</h2>
               <p className="lead section-head__lede">
-                Each step is a person deciding something. Each one leaves a record the
-                other side can check.
+                {tr(
+                  'Each step is a person deciding something. Each one leaves a record the other side can check.',
+                  'প্রতিটি ধাপে সংশ্লিষ্ট ব্যক্তি সিদ্ধান্ত নেন। প্রতিটি সিদ্ধান্তের স্থায়ী প্রমাণ অন্য পক্ষ যাচাই করতে পারে।',
+                )}
               </p>
             </div>
           </div>
@@ -232,9 +242,9 @@ export default function Landing() {
             {STEPS.map((s, i) => (
               <li key={s.title} className="step">
                 <span className="step__n mono">{String(i + 1).padStart(2, '0')}</span>
-                <p className="stamp-type step__who">{s.who}</p>
-                <h3 className="step__h">{s.title}</h3>
-                <p className="step__p">{s.body}</p>
+                <p className="stamp-type step__who">{isBn ? s.whoBn : s.who}</p>
+                <h3 className="step__h">{isBn ? s.titleBn : s.title}</h3>
+                <p className="step__p">{isBn ? s.bodyBn : s.body}</p>
               </li>
             ))}
           </ol>
@@ -246,34 +256,54 @@ export default function Landing() {
         <div className="shell">
           <div className="section-head" data-rise>
             <div>
-              <p className="stamp-type section-head__eyebrow">Why it is different</p>
-              <h2 className="on-dark">Being real is not the same as being all of it.</h2>
+              <p className="stamp-type section-head__eyebrow">
+                {tr('Why it is different', 'কেন এটি ভিন্ন')}
+              </p>
+              <h2 className="on-dark">
+                {tr(
+                  'Being real is not the same as being all of it.',
+                  'নথি আসল হওয়াই যথেষ্ট নয়, সম্পূর্ণ হওয়াও জরুরি।',
+                )}
+              </h2>
               <p className="lead on-dark-muted">
-                Other systems check that a document is real. But show a brand four wage
-                sheets out of five, and all four pass. Breadcrumbs notices the missing one.
+                {tr(
+                  'Other systems check that a document is real. But show a brand four wage sheets out of five, and all four pass. Breadcrumbs notices the missing one.',
+                  'অন্যান্য সিস্টেম শুধু নথি আসল কিনা যাচাই করে। পাঁচটির মধ্যে চারটি বেতন শিট দেখালে চারটিই পাস হয়। Breadcrumbs বাদ পড়া পঞ্চম নথিটিও শনাক্ত করে।',
+                )}
               </p>
             </div>
           </div>
 
           <div className="claims" data-rise>
             <div className="claim">
-              <h3 className="claim__h">A month gets closed</h3>
+              <h3 className="claim__h">{tr('A month gets closed', 'প্রতি মাসে পিরিয়ড সিল')}</h3>
               <p className="claim__p">
-                The factory closes each month. The ledger fixes how many documents it
-                holds, before anyone asks.
+                {tr(
+                  'The factory closes each month. The ledger fixes how many documents it holds, before anyone asks.',
+                  'কারখানা প্রতি মাস শেষে পিরিয়ড সিল করে। কেউ চাওয়ার আগেই ওই মাসে মোট নথির সংখ্যা লেজারে নির্দিষ্ট হয়ে যায়।',
+                )}
               </p>
             </div>
             <div className="claim">
-              <h3 className="claim__h">The arithmetic does the accusing</h3>
+              <h3 className="claim__h">
+                {tr('The arithmetic does the accusing', 'গাণিতিক হিসাবেই গরমিল ধরা পড়ে')}
+              </h3>
               <p className="claim__p">
-                Closed at five, shown four. The numbers do not add up, and anyone can see it.
+                {tr(
+                  'Closed at five, shown four. The numbers do not add up, and anyone can see it.',
+                  'পাঁচটিতে সিল করে চারটি দেখানো হলে সংখ্যায় অমিল স্পষ্ট হয়ে ওঠে এবং যে কেউ তা দেখতে পায়।',
+                )}
               </p>
             </div>
             <div className="claim">
-              <h3 className="claim__h">Nobody owns the record</h3>
+              <h3 className="claim__h">
+                {tr('Nobody owns the record', 'কোনো একক পক্ষের নিয়ন্ত্রণ নয়')}
+              </h3>
               <p className="claim__p">
-                Factories, brands, auditors and the trade body hold the same copy. Nobody
-                can edit it, including us.
+                {tr(
+                  'Factories, brands, auditors and the trade body hold the same copy. Nobody can edit it afterwards.',
+                  'কারখানা, বায়ার, অডিটর এবং ট্রেড বডি একই লেজার কপি সংরক্ষণ করে। কেউই পরে এটি পরিবর্তন করতে পারে না।',
+                )}
               </p>
             </div>
           </div>
@@ -285,10 +315,20 @@ export default function Landing() {
         <div className="shell">
           <div className="section-head" data-rise>
             <div>
-              <p className="stamp-type section-head__eyebrow">Who uses it</p>
-              <h2>Five people, one record between them.</h2>
+              <p className="stamp-type section-head__eyebrow">
+                {tr('Who uses it', 'ব্যবহারকারী ভূমিকা')}
+              </p>
+              <h2>
+                {tr(
+                  'Five people, one record between them.',
+                  'পাঁচটি ভূমিকা, সবার মাঝে একটি অভিন্ন রেকর্ড।',
+                )}
+              </h2>
               <p className="lead section-head__lede">
-                One press signs you in as any of them. Each sees only what their job allows.
+                {tr(
+                  'One press signs you in as any of them. Each sees only what their job allows.',
+                  'এক ক্লিকেই যেকোনো ভূমিকায় প্রবেশ করুন। প্রত্যেকে কেবল নিজের দায়িত্বের আওতাধীন তথ্যই দেখতে পান।',
+                )}
               </p>
             </div>
           </div>
@@ -296,8 +336,8 @@ export default function Landing() {
           <ul className="whouses" data-rise>
             {ROLES.map((r) => (
               <li key={r.who} className="whouses__row">
-                <p className="whouses__who">{r.who}</p>
-                <p className="whouses__what">{r.what}</p>
+                <p className="whouses__who">{isBn ? r.whoBn : r.who}</p>
+                <p className="whouses__what">{isBn ? r.whatBn : r.what}</p>
               </li>
             ))}
           </ul>
@@ -308,18 +348,24 @@ export default function Landing() {
       <section className="beat-block beat-block--close grain warp">
         <div className="shell close">
           <h2 className="hero-type close__line">
-            Prove one line.
+            {tr('Prove one line.', 'একটি তথ্য প্রমাণ করুন।')}
             <br />
-            Reveal nothing else.
+            {tr('Reveal nothing else.', 'বাকি সব গোপন রাখুন।')}
           </h2>
           <div className="close__actions">
             <StartWalkthrough className="btn btn--primary btn--lg">
-              Show me how it works
+              {tr('Show me how it works', 'কীভাবে কাজ করে দেখুন')}
             </StartWalkthrough>
             <Link to="/login" className="btn btn--onDark btn--lg">
-              Sign in
+              {tr('Sign in', 'প্রবেশ করুন')}
             </Link>
           </div>
+          <p className="small close__meta">
+            {tr(
+              'Breadcrumbs · Enterprise Compliance & Record Verification Platform',
+              'Breadcrumbs · এন্টারপ্রাইজ কমপ্লায়েন্স ও রেকর্ড যাচাইকরণ প্ল্যাটফর্ম',
+            )}
+          </p>
         </div>
       </section>
     </div>
@@ -328,67 +374,95 @@ export default function Landing() {
 
 /**
  * The workflow, as four sentences.
- *
- * Written for somebody who has never used the product and does not yet know
- * that it has five roles: each step says whose step it is, in the words that
- * job goes by, before it says what happens.
  */
-const STEPS: { who: string; title: string; body: string }[] = [
+const STEPS: {
+  who: string;
+  whoBn: string;
+  title: string;
+  titleBn: string;
+  body: string;
+  bodyBn: string;
+}[] = [
   {
     who: 'The factory',
+    whoBn: 'কারখানা',
     title: 'Files a document',
+    titleBn: 'নথি আপলোড করে',
     body:
       'It uploads a wage sheet or an inspection. The file stays in the factory. '
       + 'Only its fingerprint goes on the ledger.',
+    bodyBn:
+      'বেতন রেজিস্টার বা সেফটি পরিদর্শন নথি আপলোড করা হয়। মূল ফাইল কারখানাতেই থাকে। '
+      + 'শুধু এর ফিঙ্গারপ্রিন্ট লেজারে যুক্ত হয়।',
   },
   {
     who: 'A brand or buyer',
+    whoBn: 'বায়ার বা ব্র্যান্ড',
     title: 'Asks for one figure',
+    titleBn: 'নির্দিষ্ট তথ্য চায়',
     body:
       'Not the file. One column of one document type for one month, with a reason. '
       + 'The factory can say no.',
+    bodyBn:
+      'পুরো ফাইল নয়। নির্দিষ্ট মাসের একটি নথির কেবল একটি কলাম কারণ উল্লেখ করে চাওয়া হয়। '
+      + 'কারখানা চাইলে প্রত্যাখ্যান করতে পারে।',
   },
   {
     who: 'The factory',
+    whoBn: 'কারখানা',
     title: 'Decides, and can change its mind',
+    titleBn: 'অনুমতি দেয় বা বাতিল করে',
     body:
       'Approving shares that one column, until a date. The factory can withdraw it later. '
       + 'Both are on the ledger.',
+    bodyBn:
+      'অনুমোদন করলে নির্দিষ্ট মেয়াদ পর্যন্ত শুধু ওই কলামটি দেখা যায়। কারখানা পরে অনুমতি বাতিলও করতে পারে। '
+      + 'দুটিই লেজারে লিপিবদ্ধ থাকে।',
   },
   {
     who: 'The buyer, or an auditor',
+    whoBn: 'বায়ার বা অডিটর',
     title: 'Checks it, and checks nothing is missing',
+    titleBn: 'সত্যতা ও সম্পূর্ণতা যাচাই করে',
     body:
       'The figure is checked against the fingerprint on the ledger. Then the month is '
       + 'checked. Closed at five, shown four, means one is missing.',
+    bodyBn:
+      'তথ্যটি লেজারের ফিঙ্গারপ্রিন্টের সাথে মিলিয়ে দেখা হয়। এরপর মাসের সিল যাচাই হয়। '
+      + 'পাঁচটিতে সিল করে চারটি দেখালে একটি বাদ পড়েছে তা ধরা পড়ে।',
   },
 ];
 
-const ROLES: { who: string; what: string }[] = [
+const ROLES: { who: string; whoBn: string; what: string; whatBn: string }[] = [
   {
     who: 'Factory',
-    what:
-      'Uploads documents, decides who sees what, and closes each month.',
+    whoBn: 'কারখানা (Factory)',
+    what: 'Uploads documents, decides who sees what, and closes each month.',
+    whatBn: 'নথি আপলোড করে, কে কোন তথ্য দেখবে তা নিয়ন্ত্রণ করে এবং মাস শেষে পিরিয়ড সিল করে।',
   },
   {
     who: 'Brand or buyer',
-    what:
-      'Asks for figures, checks they are real, and checks each month is complete.',
+    whoBn: 'বায়ার বা ব্র্যান্ড (Buyer)',
+    what: 'Asks for figures, checks they are real, and checks each month is complete.',
+    whatBn: 'নির্দিষ্ট তথ্যের অনুরোধ পাঠায়, সত্যতা যাচাই করে এবং মাসের সম্পূর্ণতা নিশ্চিত করে।',
   },
   {
     who: 'Auditor',
-    what:
-      'Reads any document without asking, and signs off. Worker names stay closed.',
+    whoBn: 'অডিটর (Auditor)',
+    what: 'Reads any document without asking, and signs off. Worker names stay closed.',
+    whatBn: 'অনুরোধ ছাড়াই নথি দেখে ও স্বাক্ষর করে। তবে কর্মীদের ব্যক্তিগত নাম গোপন থাকে।',
   },
   {
     who: 'Trade body',
-    what:
-      'Votes on members, and approves each update to the shared AI model.',
+    whoBn: 'কনসোর্টিয়াম / ট্রেড বডি (BGMEA)',
+    what: 'Votes on members, and approves each update to the shared AI model.',
+    whatBn: 'সদস্যপদ ও নীতিমালায় ভোট দেয় এবং যৌথ AI মডেলের প্রতিটি আপডেট অনুমোদন করে।',
   },
   {
     who: 'Regulator',
-    what:
-      'Watches votes and totals, and checks nothing was altered. Sees no factory document.',
+    whoBn: 'নিয়ন্ত্রক সংস্থা (Regulator)',
+    what: 'Watches votes and totals, and checks nothing was altered. Sees no factory document.',
+    whatBn: 'ভোট ও সামগ্রিক পরিসংখ্যান দেখে এবং ট্যাম্পার যাচাই করে। কারখানার কোনো নথি দেখে না।',
   },
 ];
 

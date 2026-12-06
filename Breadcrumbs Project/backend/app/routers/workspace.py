@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from model.consortium import DOCUMENT_CHANNEL, MODEL_CHANNEL, ORGS
+from model.consortium import DOCUMENT_CHANNEL, MODEL_CHANNEL
 
 from .. import corpus
 from .. import ledger_service as ledger

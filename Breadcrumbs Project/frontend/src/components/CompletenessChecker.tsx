@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Loader2, Search } from 'lucide-react';
+import { AlertTriangle, Check, Loader2, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -6,50 +6,19 @@ import {
   type Completeness, type Grant, type LedgerRecord, type PeriodSeal,
 } from '../lib/api';
 import { commas, longDate, shortHash } from '../lib/format';
+import { useLang } from '../lib/i18n';
 import { useFieldLabel } from '../lib/useFieldLabel';
 import { Failed } from './states';
 import { Tech } from './Tech';
 import './mechanisms.css';
 import './completeness.css';
 
-/**
- * Was anything withheld?
- *
- * Other systems prove a record is genuine. This proves nothing is missing, and
- * the difference is the whole submission — so the screen shows the arithmetic
- * rather than a verdict. Sealed twenty-four, disclosed twenty-three, and two
- * roots that plainly are not the same string. Nobody has to be believed.
- *
- * Both roots come from the contract. An earlier version of this component
- * computed the "root of what you hold" in the browser with an xorshift, which
- * meant the most load-bearing screen in the product was showing a number it had
- * made up: it would have reported a mismatch for a disclosure that was in fact
- * complete, and nothing on the page would have said so.
- *
- * The list stays editable on purpose. Taking the withheld register out and
- * watching the roots diverge — with the answer coming from the ledger each time
- * — is a better demonstration of what a commitment does than any copy.
- *
- * What changed, and why the left column is no longer a wall of serial numbers:
- *
- * The identifiers are load-bearing as *data* — the sealed root is a hash over
- * those exact strings — and not load-bearing as *pixels*. The contract sorts
- * the set before hashing, so how this screen groups, filters or pages them
- * cannot move the answer. Twenty-eight ticked serials down the left of the page
- * therefore supported no task at all: nobody recognises a document by
- * `doc-ash-w2-008921`, the one real question ("do I hold this one?") is a
- * lookup rather than a scan, and the one question the list appears to answer
- * ("which am I missing?") is the one it provably cannot — a withheld record is
- * not in this array and never can be.
- *
- * So: a summary of what the set is, a search for the lookup, filters for the
- * facts that actually vary inside a month, and the identifiers still there in
- * full, because the mechanism commits to those strings and hiding them would be
- * hiding the evidence.
- */
-
 type Filter = 'all' | 'provable' | 'unprovable' | 'signed' | 'excluded';
 
+/**
+ * Monthly completeness checker: verifies whether the set of disclosed document
+ * IDs matches the sealed period count and sorted Merkle root on the ledger.
+ */
 export function CompletenessChecker({
   seal,
   given,
@@ -57,28 +26,17 @@ export function CompletenessChecker({
   readsEverything = false,
 }: {
   seal: PeriodSeal;
-  /** Every record of this period this caller can see. */
   given: LedgerRecord[];
-  /** This caller's live permissions inside this period. */
   grants: Grant[];
-  /**
-   * True for an auditor, which reads every document on the channel by right
-   * rather than by disclosure. Without this the check is a tautology: its "what
-   * I was shown" is the whole sealed month by construction, so the panel could
-   * only ever print "nothing is missing" — including for the period this world
-   * seeds a withholding into.
-   */
   readsEverything?: boolean;
 }) {
+  const { tr } = useLang();
   const ids = useMemo(() => given.map((r) => r.record_id).sort(), [given]);
   const [disclosed, setDisclosed] = useState<string[]>(ids);
   const [result, setResult] = useState<Completeness | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // The list of documents, not the array holding it: the parent rebuilds that
-  // on every render, so depending on the array itself would throw away the
-  // reader's toggles the moment anything else on the page changed.
   const key = ids.join('|');
   useEffect(() => setDisclosed(ids.slice()), [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,29 +56,26 @@ export function CompletenessChecker({
       .catch((err: unknown) => {
         if (!live) return;
         setResult(null);
-        setError(err instanceof ApiError ? err : new ApiError(0, 'the check failed'));
+        setError(
+          err instanceof ApiError
+            ? err
+            : new ApiError(0, tr('The completeness check failed.', 'সম্পূর্ণতা যাচাই ব্যর্থ হয়েছে।')),
+        );
       })
       .finally(() => live && setBusy(false));
     return () => {
       live = false;
     };
-  }, [disclosed, seal]);
+  }, [disclosed, seal, tr]);
 
   const toggle = (id: string) =>
     setDisclosed((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
 
-  // How many are missing is the ledger's arithmetic, not a count of what this
-  // caller can see. A buyer holds only what it was given, so the withheld ids
-  // are not in `given` and never can be — that asymmetry is the mechanism.
-  // Counting locally produced "A records withheld" when the shortfall was 1.
   const shortfall = Math.max(
     0,
     (result?.sealed_count ?? 0) - (result?.disclosed_count ?? 0),
   );
 
-  // Whether the reader has changed the set. Everything on the right is then an
-  // answer about a set they invented, and it has to say so — otherwise taking a
-  // row out makes the screen assert a withholding that never happened.
   const whatIf = disclosed.length !== ids.length;
 
   return (
@@ -137,7 +92,9 @@ export function CompletenessChecker({
         <Failed error={error} />
       ) : result === null ? (
         <div className="cchk__verdict">
-          <div className="cchk__banner"><Loader2 size={18} /> <span>Asking the ledger…</span></div>
+          <div className="cchk__banner">
+            <Loader2 size={18} /> <span>{tr('Checking the ledger…', 'লেজার যাচাই করা হচ্ছে…')}</span>
+          </div>
         </div>
       ) : !result.sealed ? (
         <div className="cchk__verdict is-short">
@@ -145,8 +102,11 @@ export function CompletenessChecker({
             <AlertTriangle size={18} />
             <span>
               {result.status === 'reopened'
-                ? 'This month was reopened and has not been closed again.'
-                : 'This month has never been closed.'}
+                ? tr(
+                  'This month was reopened and has not been re-sealed yet.',
+                  'এই মাসটি পুনরায় খোলা হয়েছে এবং এখনও পুনঃসিল করা হয়নি।',
+                )
+                : tr('This month has not been sealed yet.', 'এই মাসটি এখনও সিল করা হয়নি।')}
             </span>
           </div>
           <p className="cchk__reason">{result.reason}</p>
@@ -158,52 +118,76 @@ export function CompletenessChecker({
             <span>
               {result.complete
                 ? readsEverything
-                  ? 'Every document this month holds is one you can open.'
-                  : 'Nothing is missing. You were shown everything this month holds.'
+                  ? tr(
+                    'Every sealed document in this month is visible to your audit role.',
+                    'এই সিলকৃত মাসের সকল নথি আপনার অডিট রোলে দৃশ্যমান।',
+                  )
+                  : tr(
+                    'Complete. Nothing is missing from this sealed month.',
+                    'সম্পূর্ণ। এই সিলকৃত মাস থেকে কোনো নথি বাদ পড়েনি।',
+                  )
                 : shortfall > 0
-                  /* Not "held back from you". The mechanism proves a difference
-                     between two counts; it does not prove intent, and the
-                     paragraph three elements below already says so. */
-                  ? `You were shown ${commas(result.disclosed_count ?? 0)}. `
-                    + `This month was closed at ${commas(result.sealed_count ?? 0)}.`
-                  : 'What you were shown does not match what this month holds.'}
+                  ? tr(
+                    `Gap detected: ${commas(result.disclosed_count ?? 0)} disclosed vs. ${commas(result.sealed_count ?? 0)} sealed.`,
+                    `ঘাটতি শনাক্ত: ${commas(result.sealed_count ?? 0)}টি সিলকৃত নথির মধ্যে ${commas(result.disclosed_count ?? 0)}টি দেখানো হয়েছে।`,
+                  )
+                  : tr(
+                    'Disclosed documents do not match the sealed month root.',
+                    'প্রদর্শিত নথিগুলো সিলকৃত মাসের রুটের সাথে মিলছে না।',
+                  )}
             </span>
-            {busy && <span className="small dim">rechecking…</span>}
+            {busy && <span className="small dim">{tr('rechecking…', 'পুনরায় যাচাই হচ্ছে…')}</span>}
           </div>
 
           {whatIf && (
-            <p className="cchk__whatif">
-              You took {commas(ids.length - disclosed.length)} out. This result is only
-              for the {commas(disclosed.length)} still ticked.
-            </p>
+            <div className="cchk__whatif">
+              <span>
+                {tr(
+                  `What-if test: you unchecked ${commas(ids.length - disclosed.length)}. Checking ${commas(disclosed.length)} remaining.`,
+                  `পরীক্ষামূলক মোড: আপনি ${commas(ids.length - disclosed.length)}টি বাদ দিয়েছেন। বাকি ${commas(disclosed.length)}টি যাচাই হচ্ছে।`,
+                )}
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setDisclosed(ids.slice())}
+              >
+                <RotateCcw size={12} /> {tr('Restore all', 'সব ফিরিয়ে আনুন')}
+              </button>
+            </div>
           )}
 
           <div className="cchk__counts">
             <div>
               <span className="cchk__n">{result.sealed_count}</span>
-              <span className="stamp-type">in the closed month</span>
+              <span className="stamp-type">{tr('sealed on ledger', 'লেজারে সিলকৃত')}</span>
             </div>
             <span className="cchk__vs" aria-hidden="true">/</span>
             <div>
               <span className="cchk__n">{result.disclosed_count}</span>
-              <span className="stamp-type">{readsEverything ? 'you can open' : 'shown to you'}</span>
+              <span className="stamp-type">
+                {readsEverything
+                  ? tr('readable by auditor', 'অডিটরের জন্য দৃশ্যমান')
+                  : tr('disclosed to you', 'আপনাকে প্রদর্শিত')}
+              </span>
             </div>
           </div>
 
-          {/* When the count was fixed, which is the whole force of the check
-              and was only stated further down the page on another card. */}
           <p className="small cchk__when">
-            Closed on {longDate(seal.sealed_at)}, before anything was shared.
+            {tr(
+              `Sealed on ${longDate(seal.sealed_at)}, before selective sharing.`,
+              `শেয়ারিংয়ের আগেই ${longDate(seal.sealed_at)} তারিখে সিলকৃত।`,
+            )}
           </p>
 
           <Tech>
             <div className="cchk__roots">
               <div className="cchk__root">
-                <span className="stamp-type">Closed month fingerprint</span>
+                <span className="stamp-type">{tr('Sealed month root', 'সিলকৃত মাসের রুট')}</span>
                 <span className="mono">{shortHash(result.sealed_root ?? '')}</span>
               </div>
               <div className={`cchk__root ${result.complete ? '' : 'is-bad'}`}>
-                <span className="stamp-type">Fingerprint of what you hold</span>
+                <span className="stamp-type">{tr('Root of disclosed set', 'প্রদর্শিত সেটের রুট')}</span>
                 <span className="mono">{shortHash(result.computed_root ?? '')}</span>
               </div>
             </div>
@@ -212,34 +196,46 @@ export function CompletenessChecker({
           <p className="cchk__reason">
             {result.complete
               ? readsEverything
-                /* An auditor reads the whole channel, so "nothing is missing"
-                   is true of its access rather than of any disclosure. Saying
-                   it the buyer's way would be the screen congratulating a
-                   factory for a completeness it never had to demonstrate. */
-                ? 'As an auditor you can open every document. A buyer sees only what it was given.'
-                : 'Nothing was left out.'
+                ? tr(
+                  'Auditors read the full channel; buyers see only documents disclosed to them.',
+                  'অডিটররা পুরো চ্যানেল দেখতে পান; ক্রেতারা কেবল তাদের জন্য অনুমোদিত নথি দেখেন।',
+                )
+                : tr('All sealed records are accounted for.', 'সকল সিলকৃত নথি সঠিকভাবে উপস্থিত আছে।')
               : shortfall > 0
-                ? `${commas(shortfall)} document${shortfall === 1 ? ' is' : 's are'} missing `
-                  + 'from what you were shown. The count does not add up.'
-                : 'The documents you were shown do not match the closed month.'}
+                ? tr(
+                  `${commas(shortfall)} document${shortfall === 1 ? ' is' : 's are'} missing from the disclosed set. Counts and roots diverge.`,
+                  `প্রদর্শিত তালিকা থেকে ${commas(shortfall)}টি নথি অনুপস্থিত। সংখ্যা ও মার্কেল রুট মিলছে না।`,
+                )
+                : tr(
+                  'The disclosed records do not match the sealed month commitment.',
+                  'প্রদর্শিত নথিগুলো সিলকৃত মাসের কমিটমেন্টের সাথে মিলছে না।',
+                )}
             <Tech><span className="small dim"> {result.reason}</span></Tech>
           </p>
 
           {!result.complete && !readsEverything && (
             <p className="small cchk__cannot">
-              This page cannot say which one. You were never given it.
+              {tr(
+                'Missing document IDs cannot be named here because they were never disclosed to you.',
+                'অনুপস্থিত নথির আইডি এখানে দেখানো সম্ভব নয়, কারণ সেগুলো আপনাকে শেয়ার করা হয়নি।',
+              )}
             </p>
           )}
 
           {(result.amendment_count ?? 0) > 0 && (
             <p className="small cchk__amend">
-              This month was corrected {result.amendment_count} time
-              {result.amendment_count === 1 ? '' : 's'}. See the corrections below.
+              {tr(
+                `This month was amended ${result.amendment_count} time${result.amendment_count === 1 ? '' : 's'}. See amendment history below.`,
+                `এই মাসটি ${result.amendment_count} বার সংশোধন করা হয়েছে। নিচে সংশোধনের ইতিহাস দেখুন।`,
+              )}
             </p>
           )}
 
           <p className="small cchk__limit">
-            This cannot catch a file that was never put on the ledger.
+            {tr(
+              'Scope limit: this check proves omission of committed records, not files never uploaded to the ledger.',
+              'যাচাইয়ের পরিধি: এই যাচাই কেবল লেজারে তোলা নথির গোপন করা ধরে, আপলোড না হওয়া নথি নয়।',
+            )}
           </p>
         </div>
       )}
@@ -247,17 +243,6 @@ export function CompletenessChecker({
   );
 }
 
-/**
- * What you hold, as something a person can read.
- *
- * The identifiers stay, in full, because the sealed root is a hash over exactly
- * those strings. What is new is everything around them: what the set adds up
- * to, a search for the only question anybody actually asks of it, and the two
- * facts that genuinely vary inside one month — how big each document is, and
- * whether an independent organisation counter-signed it. Site, kind and month
- * do not vary inside a bucket, so they are named once in the picker above and
- * never repeated here.
- */
 function Given({
   given, grants, disclosed, onToggle, readsEverything,
 }: {
@@ -267,6 +252,7 @@ function Given({
   onToggle: (id: string) => void;
   readsEverything: boolean;
 }) {
+  const { tr } = useLang();
   const fieldLabel = useFieldLabel();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -283,23 +269,27 @@ function Given({
     .map((f) => fieldLabel(given[0]?.record_type ?? '', f));
   const purposes = [...new Set(grants.map((g) => g.purpose_code))];
 
-  // Only offer a filter for something that actually varies here. Three selects
-  // each holding one option is the fault this page is being rescued from.
   const options: { id: Filter; label: string }[] = [
-    { id: 'all', label: `All ${given.length}` },
+    { id: 'all', label: tr(`All ${given.length}`, `সবগুলো (${given.length})`) },
     ...(provable.size > 0 && provable.size < given.length
       ? [
-        { id: 'provable' as Filter, label: `Released to you (${provable.size})` },
-        { id: 'unprovable' as Filter, label: `Read only (${given.length - provable.size})` },
+        {
+          id: 'provable' as Filter,
+          label: tr(`Released to you (${provable.size})`, `অনুমোদিত (${provable.size})`),
+        },
+        {
+          id: 'unprovable' as Filter,
+          label: tr(`Read only (${given.length - provable.size})`, `শুধু পঠনযোগ্য (${given.length - provable.size})`),
+        },
       ]
       : []),
     ...(signed > 0 && signed < given.length
-      ? [{ id: 'signed' as Filter, label: `Counter-signed (${signed})` }]
+      ? [{ id: 'signed' as Filter, label: tr(`Counter-signed (${signed})`, `সাক্ষী-স্বাক্ষরিত (${signed})`) }]
       : []),
     ...(disclosed.length < given.length
       ? [{
         id: 'excluded' as Filter,
-        label: `Taken out (${given.length - disclosed.length})`,
+        label: tr(`Unchecked (${given.length - disclosed.length})`, `বাদ দেওয়া (${given.length - disclosed.length})`),
       }]
       : []),
   ];
@@ -317,9 +307,9 @@ function Given({
   if (given.length === 0) {
     return (
       <div className="cchk__input">
-        <p className="stamp-type cchk__label">What you were given</p>
+        <p className="stamp-type cchk__label">{tr('Disclosed documents', 'প্রদর্শিত নথিসমূহ')}</p>
         <p className="small cchk__hint">
-          You have no documents from this month to check.
+          {tr('No documents from this month are disclosed to your account.', 'এই মাসের কোনো নথি আপনার অ্যাকাউন্টে প্রদর্শিত নেই।')}
         </p>
       </div>
     );
@@ -328,37 +318,45 @@ function Given({
   return (
     <div className="cchk__input">
       <p className="stamp-type cchk__label">
-        {readsEverything ? 'What you can open' : 'What you were given'}
+        {readsEverything
+          ? tr('Readable documents in this month', 'এই মাসের দৃশ্যমান নথিসমূহ')
+          : tr('Disclosed to you', 'আপনাকে প্রদর্শিত নথিসমূহ')}
       </p>
 
-      {/* The set in one line, from records the page already had in memory and
-          was throwing away to keep only the identifiers. */}
       <p className="small cchk__summary">
-        <strong>{commas(given.length)} document{given.length === 1 ? '' : 's'}</strong>
-        {' · '}{commas(rows)} rows in all
-        {sizes.length > 1 && `, ${commas(Math.min(...sizes))} to ${commas(Math.max(...sizes))} each`}
+        <strong>
+          {tr(
+            `${commas(given.length)} document${given.length === 1 ? '' : 's'}`,
+            `${commas(given.length)}টি নথি`,
+          )}
+        </strong>
+        {' · '}{commas(rows)} {tr('rows total', 'মোট সারি')}
+        {sizes.length > 1 && tr(
+          `, ${commas(Math.min(...sizes))} to ${commas(Math.max(...sizes))} each`,
+          `, প্রতিটিতে ${commas(Math.min(...sizes))}-${commas(Math.max(...sizes))} সারি`,
+        )}
         {dates.length === 1
-          ? ` · published ${longDate(dates[0])}`
-          : ` · published between ${longDate(dates[0])} and ${longDate(dates[dates.length - 1])}`}
-        {signed > 0 && ` · ${commas(signed)} counter-signed`}
+          ? ` · ${tr('published', 'প্রকাশিত')} ${longDate(dates[0])}`
+          : ` · ${tr('published', 'প্রকাশিত')} ${longDate(dates[0])} - ${longDate(dates[dates.length - 1])}`}
+        {signed > 0 && ` · ${commas(signed)} ${tr('counter-signed', 'সাক্ষী-স্বাক্ষরিত')}`}
       </p>
 
       {columns.length > 0 && (
         <p className="small cchk__released">
-          Shared with you: {columns.join(', ')}
+          {tr('Shared columns:', 'শেয়ারকৃত কলাম:')} {columns.join(', ')}
           {purposes.length === 1 && `, ${purposeLabel(purposes[0]).toLowerCase()}`}.
         </p>
       )}
 
       <div className="cchk__tools">
         <label className="cchk__search">
-          <span className="visually-hidden">Search these documents</span>
+          <span className="visually-hidden">{tr('Search these documents', 'নথি খুঁজুন')}</span>
           <Search size={13} aria-hidden="true" />
           <input
             className="input"
             type="search"
             value={query}
-            placeholder="Find a document…"
+            placeholder={tr('Find a document ID…', 'নথি আইডি খুঁজুন…')}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
@@ -367,7 +365,7 @@ function Given({
             className="input cchk__filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value as Filter)}
-            aria-label="Which of these to show"
+            aria-label={tr('Filter documents', 'নথি ফিল্টার')}
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>{o.label}</option>
@@ -377,7 +375,9 @@ function Given({
       </div>
 
       {matching.length === 0 ? (
-        <p className="small cchk__hint">Nothing here matches that.</p>
+        <p className="small cchk__hint">
+          {tr('No documents match that filter.', 'এই ফিল্টারে কোনো নথি পাওয়া যায়নি।')}
+        </p>
       ) : (
         <>
           <ul className="cchk__list">
@@ -395,12 +395,14 @@ function Given({
                       {on && <Check size={12} strokeWidth={3} />}
                     </span>
                     <span className="mono cchk__id">{r.record_id}</span>
-                    <span className="small cchk__rows">{commas(r.row_count)} rows</span>
-                    {/* Was "not disclosed", in red — a state a buyer's data can
-                        never be in, since a withheld identifier is not in this
-                        list at all. The only way to reach it is to press this
-                        button, so it says what pressing it did. */}
-                    {!on && <span className="small cchk__held">you took this out</span>}
+                    <span className="small cchk__rows">
+                      {commas(r.row_count)} {tr('rows', 'সারি')}
+                    </span>
+                    {!on && (
+                      <span className="small cchk__held">
+                        {tr('excluded in test', 'পরীক্ষায় বাদ দেওয়া')}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -414,17 +416,22 @@ function Given({
                 className="btn btn--ghost btn--sm"
                 onClick={() => setShown((n) => n + 20)}
               >
-                Show {Math.min(20, matching.length - shown)} more
+                {tr(
+                  `Show ${Math.min(20, matching.length - shown)} more`,
+                  `আরও ${Math.min(20, matching.length - shown)}টি দেখুন`,
+                )}
               </button>
             )}
             <p className="small cchk__hint">
               {matching.length < given.length
-                ? `Showing ${commas(Math.min(shown, matching.length))} of `
-                  + `${commas(matching.length)} that match. The check still uses all `
-                  + `${commas(given.length)}.`
-                : `Showing ${commas(Math.min(shown, matching.length))} of `
-                  + `${commas(given.length)}.`}
-              {' '}Untick one to see what the check says without it.
+                ? tr(
+                  `Showing ${commas(Math.min(shown, matching.length))} of ${commas(matching.length)} matching. Untick any row to test omission detection.`,
+                  `মিল পাওয়া ${commas(matching.length)}টির মধ্যে ${commas(Math.min(shown, matching.length))}টি প্রদর্শিত। বাদ পড়ার প্রভাব দেখতে যেকোনোটি আনটিক করুন।`,
+                )
+                : tr(
+                  `Showing ${commas(Math.min(shown, matching.length))} of ${commas(given.length)}. Untick any row to test omission detection.`,
+                  `মোট ${commas(given.length)}টির মধ্যে ${commas(Math.min(shown, matching.length))}টি প্রদর্শিত। বাদ পড়ার প্রভাব দেখতে যেকোনোটি আনটিক করুন।`,
+                )}
             </p>
           </div>
         </>
@@ -432,3 +439,4 @@ function Given({
     </div>
   );
 }
+

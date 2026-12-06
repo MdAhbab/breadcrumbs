@@ -42,11 +42,12 @@ from sqlalchemy.orm import Session
 from model.consortium import DOCUMENT_CHANNEL
 from model.merkle import MerkleTree
 
-from . import corpus
+from . import audit, corpus
 from . import ledger_service as ledger
 from .config import settings
 from .db import (
     Attestation,
+    AuditEvent,
     BuyerRequest,
     Incident,
     Notification,
@@ -64,6 +65,8 @@ DISCLOSURE: dict[str, tuple[str, str]] = {
     "chemical_inventory": ("REACH-COMPLIANCE", "cas_number"),
     "machine_maintenance": ("MACH-SAFETY-CHECK", "downtime_minutes"),
     "production_output": ("PROD-CAPACITY-VERIFY", "units_produced"),
+    "esg_utility_log": ("ESG-LEED-VERIFY", "rooftop_solar_kwh"),
+    "compliance_certificate": ("CERT-VALIDITY-CHECK", "certificate_id"),
 }
 
 # When the consortium adopted the witness rule. Everything the corpus dates
@@ -103,7 +106,7 @@ def _clear_off_chain(session: Session) -> None:
     """Empty the off-chain store so it cannot outlive the chain it describes."""
     for table in (
         StoredDocument, Proposal, BuyerRequest, Attestation, ReviewConfirmation,
-        Incident, Notification,
+        Incident, Notification, AuditEvent,
     ):
         session.query(table).delete()
     session.commit()
@@ -915,6 +918,50 @@ def _off_chain(session: Session, committed: list[dict[str, Any]]) -> None:
             )
         )
 
+    # Seed initial hash-chained operational audit events (system/governance only;
+    # never includes factory document identifiers or worker PII).
+    for action, resource_kind, resource_id, detail, ts in (
+        (
+            "system.vault_initialized",
+            "system",
+            "vault:primary",
+            "Factory Private Vault and off-chain store initialized",
+            "2027-04-01T09:00:00Z",
+        ),
+        (
+            "witness.round_closed",
+            "governance",
+            "seedround:sr-001",
+            "Commit-reveal witness assignment round sr-001 closed (40% sampling)",
+            WITNESS_ROUND_AT,
+        ),
+        (
+            "anchor.epochs_verified",
+            "anchor",
+            "accumulator:epochs",
+            "RSA accumulator epochs and VDF delay beacons anchored on-chain",
+            "2027-04-05T10:00:00Z",
+        ),
+        (
+            "model.continuity_gate_synced",
+            "model",
+            "fedmodel:gate",
+            "Continuity Gate model evaluations and high-water marks recorded",
+            "2027-04-06T12:00:00Z",
+        ),
+    ):
+        audit.record_event(
+            session,
+            actor_role="consortium",
+            actor_msp="BGMEAConsortiumMSP",
+            action=action,
+            resource_kind=resource_kind,
+            resource_id=resource_id,
+            outcome="allowed",
+            detail=detail,
+            created_at=ts,
+            commit=False,
+        )
 
 
 # --------------------------------------------------------------------------
@@ -931,6 +978,17 @@ def _seed_without_corpus(session: Session) -> dict[str, str]:
     that fixes it.
     """
     _witness_round()
+    audit.record_event(
+        session,
+        actor_role="consortium",
+        actor_msp="BGMEAConsortiumMSP",
+        action="system.vault_initialized",
+        resource_kind="system",
+        resource_id="vault:primary",
+        outcome="allowed",
+        detail="Initialized without synthetic corpus on disk",
+        commit=False,
+    )
     session.commit()
     return {
         "status": "no corpus",

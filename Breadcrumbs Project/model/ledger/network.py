@@ -130,6 +130,23 @@ class ValidationResult:
     code: str
     reason: str = ""
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "tx_id": self.tx_id,
+            "valid": self.valid,
+            "code": self.code,
+            "reason": self.reason,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ValidationResult:
+        return cls(
+            tx_id=data["tx_id"],
+            valid=bool(data["valid"]),
+            code=data["code"],
+            reason=data.get("reason", ""),
+        )
+
 
 class Channel:
     """One channel: its own chain, its own slice of world state."""
@@ -145,11 +162,44 @@ class Channel:
         # the transaction happens to read a key it also writes, so any blind
         # write replays cleanly and applies twice.
         self.committed_tx_ids: set[str] = set()
-        gb = genesis_block(name, config, timestamp)
-        self._append(gb)
-        for w in gb.transactions[0].write_set:
-            self.state.apply(name, w.key, w.value)
-        self.state.commit()
+
+        persisted = self.state.load_blocks(name)
+        if persisted:
+            self._reload(persisted, fallback_config=config)
+        else:
+            gb = genesis_block(name, config, timestamp)
+            self._append(gb)
+            for w in gb.transactions[0].write_set:
+                self.state.apply(name, w.key, w.value)
+            self.state.commit()
+
+    def _reload(
+        self, persisted: list[dict[str, Any]], fallback_config: dict[str, Any]
+    ) -> None:
+        """Rehydrate blocks, validation outcomes, and replay protection from SQLite."""
+        stored_config, _ = self.state.get(self.name, "__config__")
+        self.config = stored_config if isinstance(stored_config, dict) else fallback_config
+        self.blocks = [Block.from_dict(body) for body in persisted]
+        self.validation = {
+            tx_id: ValidationResult.from_dict(entry)
+            for tx_id, entry in self.state.load_validations(self.name).items()
+        }
+        self.committed_tx_ids = self.state.load_committed_tx_ids(self.name)
+        # Backfill replay protection for pre-upgrade SQLite databases that
+        # persisted blocks before `committed_tx_ids` had its own table.
+        for blk in self.blocks[1:]:
+            for tx in blk.transactions:
+                self.committed_tx_ids.add(tx.tx_id)
+
+    def _record_validation(self, result: ValidationResult, block_number: int) -> None:
+        self.validation[result.tx_id] = result
+        self.state.store_validation(
+            self.name, result.tx_id, block_number, result.valid, result.code, result.reason
+        )
+
+    def _record_committed_tx(self, tx_id: str, block_number: int) -> None:
+        self.committed_tx_ids.add(tx_id)
+        self.state.store_committed_tx_id(self.name, tx_id, block_number)
 
     def _append(self, block: Block) -> None:
         self.blocks.append(block)
@@ -180,6 +230,9 @@ class Channel:
         previous_hash matches the stored hash of the block before it, and block
         numbers are contiguous.
         """
+        if not self.blocks:
+            return False, "channel has no blocks"
+
         for i, block in enumerate(self.blocks):
             if block.number != i:
                 return False, f"block {i} claims number {block.number}"
@@ -195,12 +248,26 @@ class Channel:
                     f"{recomputed[:12]}…, ledger recorded {stored['block_hash'][:12]}…"
                 )
 
+            stored_hash = self.state.load_block_hash(self.name, i)
+            if stored_hash is not None and recomputed != stored_hash:
+                return False, (
+                    f"block {i} does not match its committed hash index: recomputed "
+                    f"{recomputed[:12]}…, ledger recorded {stored_hash[:12]}…"
+                )
+
             expected_prev = "0" * 64 if i == 0 else self.state.load_block(self.name, i - 1)["block_hash"]
             if block.previous_hash != expected_prev:
                 return False, (
                     f"block {i} previous_hash {block.previous_hash[:12]}… does not match "
                     f"block {i - 1} hash {expected_prev[:12]}…"
                 )
+
+        stored_height = self.state.height(self.name)
+        if stored_height != len(self.blocks) - 1:
+            return False, (
+                f"in-memory height {len(self.blocks)} does not match persistent "
+                f"height {stored_height + 1}"
+            )
         return True, ""
 
 
@@ -214,14 +281,34 @@ class Network:
         self.validator = EndorsementValidator(msp)
         self.channels: dict[str, Channel] = {}
         self.chaincodes: dict[str, ChaincodeDef] = {}
+        for ch_name in self.state.list_channels():
+            stored_config, _ = self.state.get(ch_name, "__config__")
+            config = (
+                stored_config
+                if isinstance(stored_config, dict)
+                else {"channel": ch_name, "members": []}
+            )
+            self.channels[ch_name] = Channel(
+                ch_name, config, self.state, str(config.get("created", ""))
+            )
 
     # -- setup ------------------------------------------------------------
-    def create_channel(self, name: str, members: list[str], timestamp: str) -> Channel:
-        config = {
+    def create_channel(
+        self,
+        name: str,
+        members: list[str],
+        timestamp: str,
+        config_extra: dict[str, Any] | None = None,
+    ) -> Channel:
+        if name in self.channels:
+            return self.channels[name]
+        config: dict[str, Any] = {
             "channel": name,
             "members": sorted(members),
             "created": timestamp,
         }
+        if config_extra:
+            config.update(config_extra)
         ch = Channel(name, config, self.state, timestamp)
         self.channels[name] = ch
         return ch
@@ -338,63 +425,80 @@ class Network:
         if block is None:
             return None
 
-        for tx in block.transactions:
-            if tx.tx_id in channel.committed_tx_ids:
-                channel.validation[tx.tx_id] = ValidationResult(
-                    tx.tx_id, False, "DUPLICATE_TXID",
-                    "this transaction has already been committed on this channel",
+        with self.state._lock:
+            for tx in block.transactions:
+                if tx.tx_id in channel.committed_tx_ids:
+                    channel._record_validation(
+                        ValidationResult(
+                            tx.tx_id,
+                            False,
+                            "DUPLICATE_TXID",
+                            "this transaction has already been committed on this channel",
+                        ),
+                        block.number,
+                    )
+                    continue
+                channel._record_committed_tx(tx.tx_id, block.number)
+
+                cc = self.chaincodes.get(tx.chaincode)
+                if cc is None:
+                    channel._record_validation(
+                        ValidationResult(tx.tx_id, False, "UNKNOWN_CHAINCODE", tx.chaincode),
+                        block.number,
+                    )
+                    continue
+
+                ok, why = self.validator.check(tx.payload(), tx.endorsements, cc.policy)
+                if not ok:
+                    channel._record_validation(
+                        ValidationResult(tx.tx_id, False, "ENDORSEMENT_POLICY_FAILURE", why),
+                        block.number,
+                    )
+                    continue
+
+                stale = [
+                    r.key
+                    for r in tx.read_set
+                    if self.state.version(tx.channel, r.key) != r.version
+                ]
+                if stale:
+                    channel._record_validation(
+                        ValidationResult(
+                            tx.tx_id,
+                            False,
+                            "MVCC_READ_CONFLICT",
+                            f"keys changed since simulation: {', '.join(stale)}",
+                        ),
+                        block.number,
+                    )
+                    continue
+
+                phantom = [
+                    rr.prefix
+                    for rr in tx.range_set
+                    if range_digest(k for k, _ in self.state.range(tx.channel, rr.prefix)) != rr.digest
+                ]
+                if phantom:
+                    channel._record_validation(
+                        ValidationResult(
+                            tx.tx_id,
+                            False,
+                            "PHANTOM_READ_CONFLICT",
+                            f"a key appeared or vanished under {', '.join(phantom)} since simulation",
+                        ),
+                        block.number,
+                    )
+                    continue
+
+                for w in tx.write_set:
+                    self.state.apply(tx.channel, w.key, w.value)
+                channel._record_validation(
+                    ValidationResult(tx.tx_id, True, "VALID"),
+                    block.number,
                 )
-                continue
-            channel.committed_tx_ids.add(tx.tx_id)
 
-            cc = self.chaincodes.get(tx.chaincode)
-            if cc is None:
-                channel.validation[tx.tx_id] = ValidationResult(
-                    tx.tx_id, False, "UNKNOWN_CHAINCODE", tx.chaincode
-                )
-                continue
-
-            ok, why = self.validator.check(tx.payload(), tx.endorsements, cc.policy)
-            if not ok:
-                channel.validation[tx.tx_id] = ValidationResult(
-                    tx.tx_id, False, "ENDORSEMENT_POLICY_FAILURE", why
-                )
-                continue
-
-            stale = [
-                r.key
-                for r in tx.read_set
-                if self.state.version(tx.channel, r.key) != r.version
-            ]
-            if stale:
-                channel.validation[tx.tx_id] = ValidationResult(
-                    tx.tx_id,
-                    False,
-                    "MVCC_READ_CONFLICT",
-                    f"keys changed since simulation: {', '.join(stale)}",
-                )
-                continue
-
-            phantom = [
-                rr.prefix
-                for rr in tx.range_set
-                if range_digest(k for k, _ in self.state.range(tx.channel, rr.prefix)) != rr.digest
-            ]
-            if phantom:
-                channel.validation[tx.tx_id] = ValidationResult(
-                    tx.tx_id,
-                    False,
-                    "PHANTOM_READ_CONFLICT",
-                    f"a key appeared or vanished under {', '.join(phantom)} since simulation",
-                )
-                continue
-
-            for w in tx.write_set:
-                self.state.apply(tx.channel, w.key, w.value)
-            channel.validation[tx.tx_id] = ValidationResult(tx.tx_id, True, "VALID")
-
-        channel._append(block)
-        self.state.commit()
+            channel._append(block)
+            self.state.commit()
         return block
 
     # -- convenience ------------------------------------------------------

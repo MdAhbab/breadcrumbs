@@ -9,12 +9,25 @@
 }
 .obs__condition > * { position: relative; z-index: 2; }
 .obs__condition svg { color: var(--brass-type); flex: 0 0 auto; margin-top: 2px; }
+.obs__condition-main { flex: 1; min-width: 0; }
+.obs__condition-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s3); flex-wrap: wrap;
+}
 .obs__condition-head { font-weight: 500; }
-.obs__condition-body { color: rgba(244, 241, 232, 0.66); margin-top: 3px; max-width: 70ch; }
+.obs__condition-body { color: rgba(244, 241, 232, 0.72); margin-top: 4px; max-width: 74ch; }
 
 .obs__head { margin-bottom: var(--s6); }
 .obs__eyebrow { color: var(--brass-type); margin-bottom: 10px; }
 .obs__lede { color: var(--ink-60); margin-top: var(--s3); max-width: 65ch; }
+.obs__server-notice {
+  margin-top: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-left: 2px solid var(--brass);
+  background: var(--calico);
+  color: var(--ink-80);
+  max-width: 74ch;
+}
 
 .obs__section { margin-bottom: clamp(40px, 6vw, 72px); }
 .obs__label {

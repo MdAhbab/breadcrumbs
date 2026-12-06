@@ -10,29 +10,36 @@ import {
 } from '../lib/api';
 import { useDetail } from '../lib/detail';
 import { bp, bpDelta, commas, longDate } from '../lib/format';
+import { useLang, type Lang } from '../lib/i18n';
 import { plainReason, updateName, updateNumbers } from '../lib/plainReason';
 import { useApi } from '../lib/useApi';
 import './registry.css';
 
-const TASK_LABEL: Record<string, string> = {
-  wage_register_inconsistency: 'Wage register',
-  forged_certificate: 'Certificates',
-  chemical_misreporting: 'Chemical',
+const TASK_SHORT: Record<string, { en: string; bn: string }> = {
+  wage_register_inconsistency: { en: 'Wage register', bn: 'বেতন রেজিস্টার' },
+  forged_certificate: { en: 'Certificates', bn: 'সনদপত্র যাচাই' },
+  chemical_misreporting: { en: 'Chemical', bn: 'কেমিক্যাল রেজিস্টার' },
 };
 
-/** What the AI model misses, in words. Anything not listed shows its own name. */
-const BLIND_LABEL: Record<string, string> = {
-  cross_inconsistency: 'two documents that each look fine but disagree with each other',
+const BLIND_LABEL: Record<string, { en: string; bn: string }> = {
+  cross_inconsistency: {
+    en: 'two separate documents that look clean alone but disagree with each other',
+    bn: 'আলাদাভাবে সঠিক মনে হলেও পরস্পরবিরোধী দুটি নথির অমিল',
+  },
 };
+
+function shortTask(taskId: string, lang: Lang): string {
+  const entry = TASK_SHORT[taskId];
+  if (entry) return lang === 'bn' ? entry.bn : entry.en;
+  return taskId.replace(/_/g, ' ');
+}
 
 /**
- * AI model history.
- *
- * Refused updates stay in the list, with the reason they were refused. A list
- * that shows only what shipped cannot answer what was tried and turned down.
- * Status words and reasons match AI model approvals (lib/plainReason).
+ * AI model history: shows promoted, superseded, and rejected model candidates
+ * alongside the live 18 KB CPU detector metrics and high-water marks.
  */
 export default function ModelRegistry() {
+  const { lang, tr } = useLang();
   const world = useApi(
     () => Promise.all([
       api.registry(), api.currentModel(), api.rounds(), api.benchmarks(),
@@ -49,104 +56,112 @@ export default function ModelRegistry() {
   return (
     <div className="reg">
       <header className="reg__head">
-        <h1>AI model history</h1>
+        <h1>{tr('AI model history', 'AI মডেল ইতিহাস')}</h1>
         <p className="lead reg__lede">
-          Every update to the shared AI model, newest first. Refused updates stay on
-          the list with the reason.
+          {tr(
+            'Every evaluated update to the shared anomaly detector, newest first. Refused updates remain on record with their exact reason.',
+            'শেয়ার্ড অ্যানোমালি ডিটেক্টরের প্রতিটি যাচাইকৃত আপডেট, নতুন থেকে পুরোনো। প্রত্যাখ্যাত আপডেটগুলো কারণসহ সংরক্ষিত থাকে।',
+          )}
         </p>
       </header>
 
       <Result
         query={world}
-        pendingLabel="Reading the AI model history"
+        pendingLabel={tr('Loading AI model history', 'AI মডেল ইতিহাস লোড হচ্ছে')}
         isEmpty={([registry]) => registry.length === 0}
         empty={{
-          title: 'No update has been tested yet',
-          detail: 'The tests are ready, but no update has been put to them.',
+          title: tr('No update has been tested yet', 'এখনও কোনো আপডেট পরীক্ষা হয়নি'),
+          detail: tr(
+            'Benchmarks are ready, but no candidate update has been submitted yet.',
+            'পরীক্ষার মানদণ্ড প্রস্তুত, তবে এখনও কোনো আপডেট জমা পড়েনি।',
+          ),
         }}
       >
         {([registry, current, rounds, benchmarks, bank, highWater, deployed]) => {
           const numbers = updateNumbers(registry);
           return (
-          <>
-          <ol className="lineage">
-            {[...registry]
-              .sort((a, b) => b.decided_at.localeCompare(a.decided_at))
-              .map((m) => {
-                const inForce = current?.model_id === m.model_id;
-                return (
-                  <li key={m.model_id} className={`ver is-${inForce ? 'in_force' : m.status}`}>
-                    <div className="ver__spine" aria-hidden="true">
-                      <span className="ver__node" />
-                    </div>
+            <>
+              <ol className="lineage">
+                {[...registry]
+                  .sort((a, b) => b.decided_at.localeCompare(a.decided_at))
+                  .map((m) => {
+                    const inForce = current?.model_id === m.model_id;
+                    return (
+                      <li key={m.model_id} className={`ver is-${inForce ? 'in_force' : m.status}`}>
+                        <div className="ver__spine" aria-hidden="true">
+                          <span className="ver__node" />
+                        </div>
 
-                    <div className="ver__body">
-                      <div className="ver__top">
-                        <span className="ver__id">{updateName(m.model_id, numbers)}</span>
-                        <Tech><span className="mono small dim">{m.model_id}</span></Tech>
-                        <Seal
-                          tone={
-                            m.status === 'rejected' ? 'broken'
-                              : m.status === 'superseded' ? 'inert' : 'sealed'
-                          }
-                        >
-                          {statusWord(m.status, inForce)}
-                        </Seal>
-                        <span className="small ver__date">{longDate(m.decided_at)}</span>
-                      </div>
+                        <div className="ver__body">
+                          <div className="ver__top">
+                            <span className="ver__id">{updateName(m.model_id, numbers)}</span>
+                            <Tech><span className="mono small dim">{m.model_id}</span></Tech>
+                            <Seal
+                              tone={
+                                m.status === 'rejected' ? 'broken'
+                                  : m.status === 'superseded' ? 'inert' : 'sealed'
+                              }
+                            >
+                              {statusWord(m.status, inForce, tr)}
+                            </Seal>
+                            <span className="small ver__date">{longDate(m.decided_at)}</span>
+                          </div>
 
-                      <p className="ver__reason">
-                        {technical ? m.outcome_reason : plainReason(m.outcome_reason)}
-                      </p>
+                          <p className="ver__reason">
+                            {technical ? m.outcome_reason : plainReason(m.outcome_reason)}
+                          </p>
 
-                      <div className="ver__acc">
-                        {m.per_task.map((t) => (
-                          <span key={t.task_id} className={`acc ${t.pass ? '' : 'is-fail'}`}>
-                            <span className="stamp-type acc__t">
-                              {TASK_LABEL[t.task_id] ?? t.task_id.replace(/_/g, ' ')}
-                            </span>
-                            <span className="mono acc__v">
-                              {bp(t.candidate_bp)}%
-                              <span className={`acc__d ${t.change_bp < 0 ? 'is-down' : 'is-up'}`}>
-                                {' '}{bpDelta(t.change_bp)}
+                          <div className="ver__acc">
+                            {m.per_task.map((t) => (
+                              <span key={t.task_id} className={`acc ${t.pass ? '' : 'is-fail'}`}>
+                                <span className="stamp-type acc__t">
+                                  {shortTask(t.task_id, lang)}
+                                </span>
+                                <span className="mono acc__v">
+                                  {bp(t.candidate_bp)}%
+                                  <span className={`acc__d ${t.change_bp < 0 ? 'is-down' : 'is-up'}`}>
+                                    {' '}{bpDelta(t.change_bp)}
+                                  </span>
+                                </span>
+                                <span className="acc__bar" aria-hidden="true">
+                                  <span style={{ width: `${t.candidate_bp / 100}%` }} />
+                                </span>
                               </span>
-                            </span>
-                            <span className="acc__bar" aria-hidden="true">
-                              <span style={{ width: `${t.candidate_bp / 100}%` }} />
-                            </span>
-                          </span>
-                        ))}
-                      </div>
+                            ))}
+                          </div>
 
-                      <div className="ver__foot">
-                        <span className="small ver__meta">
-                          Tested by {commas(m.endorsers.length)} members
-                          <Tech>
-                            {' '}· built on <span className="mono">{m.parent_id}</span> ·{' '}
-                            <span className="mono">{m.round_id}</span>
-                          </Tech>
-                        </span>
-                        <Tech><HashChip value={m.memory_bank_hash} /></Tech>
-                        <Link to={`/model/gate/${m.model_id}`} className="ver__link">
-                          See the decision →
-                        </Link>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-          </ol>
+                          <div className="ver__foot">
+                            <span className="small ver__meta">
+                              {tr(
+                                `Tested by ${commas(m.endorsers.length)} members`,
+                                `${commas(m.endorsers.length)}টি সদস্য সংস্থা যাচাই করেছে`,
+                              )}
+                              <Tech>
+                                {' '}· {tr('built on', 'ভিত্তি')} <span className="mono">{m.parent_id}</span> ·{' '}
+                                <span className="mono">{m.round_id}</span>
+                              </Tech>
+                            </span>
+                            <Tech><HashChip value={m.memory_bank_hash} /></Tech>
+                            <Link to={`/model/gate/${m.model_id}`} className="ver__link">
+                              {tr('See the decision →', 'সিদ্ধান্ত দেখুন →')}
+                            </Link>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ol>
 
-          <Deployed status={deployed} />
-          <Tech>
-            <LearningPlane
-              rounds={rounds}
-              benchmarks={benchmarks}
-              bank={bank}
-              highWater={highWater}
-            />
-          </Tech>
-          </>
+              <Deployed status={deployed} />
+              <Tech>
+                <LearningPlane
+                  rounds={rounds}
+                  benchmarks={benchmarks}
+                  bank={bank}
+                  highWater={highWater}
+                />
+              </Tech>
+            </>
           );
         }}
       </Result>
@@ -154,25 +169,30 @@ export default function ModelRegistry() {
   );
 }
 
-/** Refused, Approved or In use: the same three words as AI model approvals. */
-function statusWord(status: ModelVersion['status'], inForce: boolean): string {
-  if (inForce) return 'In use';
-  return status === 'rejected' ? 'Refused' : 'Approved';
+function statusWord(
+  status: ModelVersion['status'],
+  inForce: boolean,
+  tr: (en: string, bn: string) => string,
+): string {
+  if (inForce) return tr('In use', 'সক্রিয়');
+  return status === 'rejected'
+    ? tr('Refused', 'প্রত্যাখ্যাত')
+    : tr('Approved', 'অনুমোদিত');
 }
 
-/**
- * The AI model actually running, as against what was approved.
- *
- * Two different facts: the list above is what the members approved, this is
- * the file the API really scores with. One plain line says what it catches and
- * what it misses; the measurements behind that line are technical detail.
- */
 function Deployed({ status }: { status: DetectorStatus }) {
+  const { lang, tr } = useLang();
+
   if (!status.trained) {
     return (
       <section className="deployed deployed--none">
-        <p className="stamp-type plane__head">The AI model in use</p>
-        <p className="plane__note">No AI model is running yet, so documents cannot be scored.</p>
+        <p className="stamp-type plane__head">{tr('The AI model in use', 'বর্তমানে সক্রিয় AI মডেল')}</p>
+        <p className="plane__note">
+          {tr(
+            'No trained AI detector is loaded yet, so documents cannot be scored.',
+            'এখনও কোনো প্রশিক্ষিত AI মডেল লোড হয়নি, তাই নথি স্কোর করা যাচ্ছে না।',
+          )}
+        </p>
         <Tech><p className="small plane__note mono">{status.reason}</p></Tech>
       </section>
     );
@@ -181,36 +201,41 @@ function Deployed({ status }: { status: DetectorStatus }) {
   const m = status.measured;
   const pc = (v: number | null | undefined) =>
     v === null || v === undefined ? 'n/a' : `${(v * 100).toFixed(1)}%`;
+  const blindEntry = status.blind_to ? BLIND_LABEL[status.blind_to.kind] : undefined;
   const blind = status.blind_to
-    ? BLIND_LABEL[status.blind_to.kind] ?? status.blind_to.kind.replace(/_/g, ' ')
+    ? blindEntry
+      ? (lang === 'bn' ? blindEntry.bn : blindEntry.en)
+      : status.blind_to.kind.replace(/_/g, ' ')
     : null;
 
   return (
     <section className="deployed">
-      <p className="stamp-type plane__head">The AI model in use</p>
+      <p className="stamp-type plane__head">{tr('The AI model in use', 'বর্তমানে সক্রিয় AI মডেল')}</p>
       <p className="deployed__sum">
-        It catches {pc(m?.detection)} of problems in a document. It wrongly flags{' '}
-        {pc(m?.false_positive)} of clean documents.
-        {blind && <> It cannot catch {blind}.</>}
+        {tr(
+          `Catches ${pc(m?.detection)} of single-document anomalies with ${pc(m?.false_positive)} false positives.${blind ? ` Scope limit: cannot catch ${blind}.` : ''}`,
+          `একক নথির ${pc(m?.detection)} অসঙ্গতি শনাক্ত করে (ভুল সতর্কতা ${pc(m?.false_positive)})।${blind ? ` সীমাবদ্ধতা: ${blind} এটি ধরতে পারে না।` : ''}`,
+        )}
       </p>
 
       <Tech>
         <div className="deployed__figures">
-          <Figure n={String(status.parameters?.toLocaleString('en-GB'))} l="parameters" />
-          <Figure n={`${Math.round((status.weights_bytes ?? 0) / 1024)} KB`} l="on disk" />
-          <Figure n={String(status.features)} l="features per document" />
+          <Figure n={String(status.parameters?.toLocaleString('en-GB'))} l={tr('parameters', 'প্যারামিটার')} />
+          <Figure n={`${Math.round((status.weights_bytes ?? 0) / 1024)} KB`} l={tr('on disk', 'ডিস্কে আকার')} />
+          <Figure n={String(status.features)} l={tr('features per document', 'প্রতি নথিতে ফিচার')} />
           <Figure n={pc(m?.roc_auc)} l="ROC-AUC" />
         </div>
 
         <p className="plane__note">
-          Runs on the CPU inside the API process. Threshold{' '}
-          {status.threshold?.toFixed(3)}, chosen for a {pc(status.false_positive_budget)}{' '}
-          false-positive budget on a {status.chosen_on}.
+          {tr(
+            `Runs on CPU inside the API process. Threshold ${status.threshold?.toFixed(3)}, tuned for a ${pc(status.false_positive_budget)} false-positive budget on a ${status.chosen_on}.`,
+            `API সার্ভারের CPU-তেই চলে। থ্রেশহোল্ড ${status.threshold?.toFixed(3)}, ${pc(status.false_positive_budget)} ফলস-পজিটিভ বাজেটে নির্ধারিত।`,
+          )}
         </p>
 
         {status.detection_by_kind && (
           <div className="deployed__kinds">
-            <p className="stamp-type">Caught, by kind of problem</p>
+            <p className="stamp-type">{tr('Detection rate by anomaly class', 'ধরন অনুযায়ী শনাক্তকরণ হার')}</p>
             <ul className="plane__list">
               {Object.entries(status.detection_by_kind)
                 .filter(([kind]) => kind !== 'clean')
@@ -244,14 +269,6 @@ function Figure({ n, l }: { n: string; l: string }) {
   );
 }
 
-/**
- * Tests, rounds, best scores and the shared memory: technical detail only.
- *
- * The tests were fixed by fingerprint before each round opened, so nobody
- * training could hold the set they would be judged against. The shared memory
- * is the only thing that crosses between members, and its privacy note is
- * served from the model package so no screen can soften it.
- */
 function LearningPlane({
   rounds, benchmarks, bank, highWater,
 }: {
@@ -260,23 +277,31 @@ function LearningPlane({
   bank: MemoryBank;
   highWater: HighWater;
 }) {
+  const { tr } = useLang();
   return (
     <section className="plane">
-      <h2 className="reg__h2">Tests, rounds and shared memory</h2>
+      <h2 className="reg__h2">
+        {tr('Tests, rounds, high-water marks, and shared memory', 'পরীক্ষা, রাউন্ড, সর্বোচ্চ স্কোর ও শেয়ার্ড মেমরি')}
+      </h2>
 
       <div className="plane__grid">
         <div className="plane__col">
-          <p className="stamp-type plane__head">Tests, fixed before any training began</p>
+          <p className="stamp-type plane__head">
+            {tr('Benchmarks committed before training', 'প্রশিক্ষণের আগে স্থিরকৃত বেঞ্চমার্ক')}
+          </p>
           <ul className="plane__list">
             {benchmarks.map((b) => (
               <li key={b.task_id} className="plane__row">
                 <span className="plane__what">{taskLabel(b.task_id)}</span>
                 <span className="small dim">
-                  {commas(b.size)} rows held back · fixed on {longDate(b.committed_at)}
+                  {tr(
+                    `${commas(b.size)} rows held back · fixed ${longDate(b.committed_at)}`,
+                    `${commas(b.size)} সারি সংরক্ষিত · তারিখ ${longDate(b.committed_at)}`,
+                  )}
                 </span>
                 <HashChip value={b.benchmark_hash} />
                 <Seal tone={b.revealed ? 'inert' : 'sealed'}>
-                  {b.revealed ? 'revealed' : 'still hidden'}
+                  {b.revealed ? tr('revealed', 'প্রকাশিত') : tr('still hidden', 'গোপন')}
                 </Seal>
               </li>
             ))}
@@ -284,17 +309,23 @@ function LearningPlane({
         </div>
 
         <div className="plane__col">
-          <p className="stamp-type plane__head">Rounds</p>
+          <p className="stamp-type plane__head">{tr('Training rounds', 'প্রশিক্ষণ রাউন্ড')}</p>
           <ul className="plane__list">
             {rounds.map((r) => (
               <li key={r.round_id} className="plane__row">
                 <span className="plane__what mono">{r.round_id}</span>
                 <span className="small dim">
-                  {r.contributors.length} members trained it · opened {longDate(r.opened_at)}
+                  {tr(
+                    `${r.contributors.length} members trained · opened ${longDate(r.opened_at)}`,
+                    `${r.contributors.length}টি সদস্য প্রশিক্ষিত · শুরু ${longDate(r.opened_at)}`,
+                  )}
                 </span>
                 <Seal tone={r.decision === 'promote' ? 'sealed' : r.decision ? 'broken' : 'pending'}>
-                  {r.decision === 'promote' ? 'Approved'
-                    : r.decision ? 'Refused' : 'Waiting'}
+                  {r.decision === 'promote'
+                    ? tr('Approved', 'অনুমোদিত')
+                    : r.decision
+                      ? tr('Refused', 'প্রত্যাখ্যাত')
+                      : tr('Waiting', 'অপেক্ষমাণ')}
                 </Seal>
               </li>
             ))}
@@ -303,13 +334,15 @@ function LearningPlane({
       </div>
 
       <div className="plane__col plane__col--wide">
-        <p className="stamp-type plane__head">Best score ever reached</p>
+        <p className="stamp-type plane__head">
+          {tr('Cumulative high-water marks (best ever)', 'সর্বোচ্চ স্কোরের রেকর্ড (High-Water Marks)')}
+        </p>
         <ul className="plane__list">
           {Object.entries(highWater.marks).map(([task, mark]) => (
             <li key={task} className="plane__row plane__row--tight">
               <span className="plane__what">{taskLabel(task)}</span>
               {mark === null ? (
-                <span className="small dim plane__nobase">none yet</span>
+                <span className="small dim plane__nobase">{tr('none yet', 'এখনও নেই')}</span>
               ) : (
                 <span className="mono">{bp(mark)}%</span>
               )}
@@ -320,7 +353,9 @@ function LearningPlane({
       </div>
 
       <div className="plane__col plane__col--wide">
-        <p className="stamp-type plane__head">What the shared memory holds</p>
+        <p className="stamp-type plane__head">
+          {tr('Shared memory bank anchors', 'শেয়ার্ড মেমরি ব্যাংক অ্যাঙ্কর')}
+        </p>
         <p className="plane__note">{bank.contains}</p>
         <p className="plane__note plane__note--warn">{bank.privacy_note}</p>
         <ul className="plane__list">
@@ -335,3 +370,4 @@ function LearningPlane({
     </section>
   );
 }
+

@@ -1,10 +1,8 @@
 /*
- * Who may read a thread — the factory's access desk.
+ * Factory sharing & permissions desk.
  *
- * Three sections in one column, in the order the work happens: what is waiting,
- * what was decided, what is live. Requests are cards because each one is a
- * decision with its own form; grants are a table because there are three
- * hundred of them and the job there is finding one.
+ * Sections in workflow order: pending requests, decided requests, live grants
+ * by counterparty, and verification receipts.
  */
 
 .acc { max-width: 1180px; }
@@ -28,9 +26,6 @@
   padding-bottom: var(--s3);
   border-bottom: 1px solid var(--rule);
 }
-/* Not lead type. These are one-line notes under a heading, and at 19px over
-   three lines each they stacked into four paragraphs of theory ahead of the
-   first control, on a page whose whole job is deciding things. */
 .acc__lede {
   color: var(--ink-60);
   font-size: 14px;
@@ -49,7 +44,6 @@
   border-radius: var(--r-md);
   background: var(--paper-2);
 }
-/* Answered ones are history, not work: they keep the frame and lose the edge. */
 .areq--answered { border-left: 1px solid var(--rule); background: transparent; }
 
 .areq__head {
@@ -124,8 +118,7 @@
 
 .acctable tbody tr { border-bottom: 1px solid var(--rule-faint); }
 .acctable tbody th { font-weight: 400; }
-/* A revoked grant is still a fact, and still has to be readable — it recedes
-   rather than disappearing. */
+/* A revoked grant stays readable in history while visually receding. */
 .acctable tbody tr.is-ended { opacity: 0.62; }
 
 .acctable__sub { display: block; margin-top: 2px; white-space: nowrap; }
@@ -140,15 +133,9 @@
   .areq__head { flex-direction: column; }
 }
 
-/* A receipt whose root no longer matches the ledger is the one row on this
-   table worth stopping at. */
 .acctable__drift { color: var(--madder); }
 
-/* -- several columns asked for at once -------------------------------------
- * Listed rather than collapsed into a count, because the factory is deciding
- * about each one and needs to see what it is deciding about. Refusing one of
- * them individually lives on its own row for the same reason.
- */
+/* -- batch multi-column request list -------------------------------------- */
 .areq__cols {
   list-style: none;
   display: grid;
@@ -183,7 +170,6 @@
 .areq__colrefuse:hover:not(:disabled) { color: var(--madder); border-bottom-color: var(--madder-30); }
 .areq__colrefuse:disabled { opacity: 0.4; cursor: default; }
 
-/* What went through and what did not, when a batch was partly refused. */
 .areq__partial {
   margin-top: var(--s3);
   padding: var(--s3);
@@ -193,12 +179,7 @@
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 
-/* -- who can see what, per organisation -----------------------------------
- * The table below answers "is this grant live". This answers the question a
- * factory arrives with — what can Primark see of mine — and is the filter for
- * the table at the same time, so the summary and the detail never disagree.
- */
-
+/* -- per-organisation summary & filter tiles ------------------------------ */
 .acc__holders {
   list-style: none;
   margin: 0 0 14px;

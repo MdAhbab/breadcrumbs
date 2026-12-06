@@ -88,7 +88,11 @@ class Consortium:
         return [self.org_identity(m) for m in msp_ids]
 
 
-def build(db_path: str = ":memory:", timestamp: str = "2026-03-01T00:00:00Z") -> Consortium:
+def build(
+    db_path: str = ":memory:",
+    timestamp: str = "2026-03-01T00:00:00Z",
+    anchor_minimum_iterations: int | None = None,
+) -> Consortium:
     """Stand up the whole consortium: CAs, identities, channels, chaincode."""
     # Rewind the development key pool so each consortium draws keys 0..n and the
     # suite stays fast. Keys are distinct WITHIN a consortium, which is the
@@ -119,10 +123,16 @@ def build(db_path: str = ":memory:", timestamp: str = "2026-03-01T00:00:00Z") ->
     # BGMEA is on the document channel as the custodian of the shared accumulator
     # parameters, not as a reader of records: the capability table in
     # `backend/app/config.py` gives the consortium no read_records capability.
+    doc_config_extra = (
+        {"anchor_params": {"minimum_iterations": int(anchor_minimum_iterations)}}
+        if anchor_minimum_iterations is not None
+        else None
+    )
     network.create_channel(
         DOCUMENT_CHANNEL,
         ["ApexTextileMSP", "PrimarkSourcingMSP", "BVCertificationMSP", "BGMEAConsortiumMSP"],
         timestamp,
+        config_extra=doc_config_extra,
     )
     network.create_channel(MODEL_CHANNEL, [o[0] for o in ORGS], timestamp)
 
@@ -189,6 +199,9 @@ def _seed_register(consortium: Consortium, timestamp: str) -> None:
     """
     endorsers = consortium.endorsers(GATE_ORGS[:3])
     for msp_id, name, kind, country in ORGS:
+        existing, _ = consortium.network.state.get(MODEL_CHANNEL, f"member:{msp_id}")
+        if existing is not None:
+            continue
         consortium.network.invoke(
             MODEL_CHANNEL,
             "membership",

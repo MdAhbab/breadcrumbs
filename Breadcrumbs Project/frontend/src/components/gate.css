@@ -245,3 +245,50 @@
 }
 
 .gate__again { margin-top: var(--s5); }
+
+/* -- interactive policy threshold sliders --------------------------------- */
+.gate__sliders {
+  margin-top: var(--s5);
+  padding: var(--s4);
+  border: 1px solid var(--slub-40);
+  border-radius: var(--r-md);
+  background: rgba(12, 20, 37, 0.45);
+}
+
+.gate__shead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+
+.gate__stitle { color: var(--brass-type); }
+
+.gate__sgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+@media (max-width: 780px) {
+  .gate__sgrid { grid-template-columns: 1fr; }
+}
+
+.gate__slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  color: var(--raw-cotton);
+}
+
+.gate__srow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+.gate__srow .small { color: var(--slub-lit); }
+.gate__slider input[type="range"] { width: 100%; accent-color: var(--brass); cursor: pointer; }
+

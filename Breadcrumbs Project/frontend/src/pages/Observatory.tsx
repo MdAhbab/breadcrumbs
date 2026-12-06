@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react';
+import { Eye, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 import { Failed, Result } from '../components/states';
@@ -6,18 +6,26 @@ import { Tech } from '../components/Tech';
 import { Frosted, Seal } from '../components/ui';
 import { ApiError, api, type RegulatorOverview, type Sla } from '../lib/api';
 import { commas, longDate } from '../lib/format';
+import { useLang, type Lang } from '../lib/i18n';
 import { channelLabel } from '../lib/plainReason';
 import { useApi } from '../lib/useApi';
 import './observatory.css';
 
+function localizedChannel(channel: string, lang: Lang): string {
+  if (lang === 'bn') {
+    if (channel.startsWith('documents')) return 'নথিপত্র চ্যানেল';
+    if (channel.startsWith('model')) return 'AI মডেল চ্যানেল';
+  }
+  return channelLabel(channel);
+}
+
 /**
- * The regulator's dashboard: votes, totals, and whether anything was altered.
- *
- * What the regulator may not see stays on the page behind glass, with the
- * reason on it, so the boundary is visible rather than silently missing. The
- * panels really call the endpoints they describe and show the server's refusal.
+ * Government regulator observer dashboard (DIFE / BEPZA): strictly read-only
+ * with zero worker PII and zero factory commercial rows. Frosted panels call
+ * real restricted endpoints to demonstrate live server-enforced HTTP 403 refusal.
  */
 export default function Observatory() {
+  const { lang, tr } = useLang();
   const world = useApi(
     () => Promise.all([api.regulatorOverview(), api.sla()]) as
       Promise<[RegulatorOverview, Sla]>,
@@ -26,49 +34,88 @@ export default function Observatory() {
 
   return (
     <div className="obs">
-      <div className="obs__condition grain">
+      <div className="obs__condition grain" role="region" aria-label={tr('Zero-PII boundary', 'জিরো-PII অ্যাক্সেস সীমা')}>
         <Eye size={16} />
-        <div>
-          <p className="obs__condition-head">Read-only access</p>
+        <div className="obs__condition-main">
+          <div className="obs__condition-top">
+            <p className="obs__condition-head">
+              {tr('Zero-PII & Read-Only Observer Boundary', 'জিরো-PII ও শুধু পঠনযোগ্য পর্যবেক্ষক সীমা')}
+            </p>
+            <Seal tone="sealed" dark>
+              <ShieldCheck size={11} /> {tr('Zero Worker PII', 'ব্যক্তিগত তথ্য সম্পূর্ণ গোপন')}
+            </Seal>
+          </div>
           <p className="small obs__condition-body">
-            You can see totals and votes. You cannot change anything.
+            {tr(
+              'You can inspect aggregate network counts, governance votes, and ledger tamper integrity only. Worker names, NIDs, payroll amounts, and factory commercial rows never leave the factory vault.',
+              'আপনি কেবল সামগ্রিক পরিসংখ্যান, গভর্ন্যান্স ভোট এবং লেজারের অখণ্ডতা দেখতে পারবেন। কর্মীদের নাম, এনআইডি, বেতন বা কারখানার গোপন তথ্য কখনোই এই ড্যাশবোর্ডে আসে না।',
+            )}
           </p>
         </div>
       </div>
 
-      <Result query={world} pendingLabel="Reading what you may see">
+      <Result
+        query={world}
+        pendingLabel={tr('Loading regulator observer view', 'নিয়ন্ত্রক পর্যবেক্ষণ তথ্য লোড হচ্ছে')}
+      >
         {([overview, sla]) => (
           <>
             <header className="obs__head">
-              <p className="stamp-type obs__eyebrow">Dept. of Labour, Bangladesh</p>
-              <h1>Dashboard</h1>
-              <p className="lead obs__lede">
-                Votes, totals, and whether anything on the ledger was altered.
+              <p className="stamp-type obs__eyebrow">
+                {tr('Dept. of Labour (DIFE), Bangladesh', 'শ্রম ও কলকারখানা পরিদর্শন অধিদপ্তর (DIFE), বাংলাদেশ')}
               </p>
+              <h1>{tr('Regulator Observatory', 'নিয়ন্ত্রক পর্যবেক্ষণ ড্যাশবোর্ড')}</h1>
+              <p className="lead obs__lede">
+                {tr(
+                  'Aggregate sector oversight, consortium governance events, and cryptographic tamper verification with zero PII exposure.',
+                  'ব্যক্তিগত তথ্য ছাড়াই খাতভিত্তিক সামগ্রিক চিত্র, কনসোর্টিয়াম ভোট এবং লেজার ট্যাম্পার যাচাই।',
+                )}
+              </p>
+              {overview.read_only_notice && (
+                <p className="small obs__server-notice">
+                  <strong>{tr('Server policy:', 'সার্ভার নীতি:')}</strong> {overview.read_only_notice}
+                </p>
+              )}
             </header>
 
             <section className="obs__section">
-              <p className="stamp-type obs__label">Visible to you</p>
+              <p className="stamp-type obs__label">{tr('Visible to you', 'আপনার জন্য দৃশ্যমান পরিসংখ্যান')}</p>
               <div className="figures">
-                <Figure n={commas(overview.kpis.active_factories)} label="active factories" />
-                <Figure n={commas(overview.kpis.total_organisations)} label="members" />
-                <Figure n={commas(overview.kpis.open_proposals)} label="votes open" />
-                <Figure n={commas(sla.kpis.total_verifications)} label="checks recorded" />
                 <Figure
-                  n={commas(overview.chain.reduce((a, c) => a + c.height, 0))}
-                  label="entries on the ledger"
+                  n={commas(overview.kpis.active_factories)}
+                  label={tr('active factories', 'সক্রিয় কারখানা')}
                 />
                 <Figure
-                  n={overview.chain.every((c) => c.integrity_ok) ? 'Nothing' : 'Something'}
-                  label="altered on the ledger"
+                  n={commas(overview.kpis.total_organisations)}
+                  label={tr('network members', 'সদস্য সংস্থা')}
+                />
+                <Figure
+                  n={commas(overview.kpis.open_proposals)}
+                  label={tr('open governance votes', 'চলমান ভোট')}
+                />
+                <Figure
+                  n={commas(sla.kpis.total_verifications)}
+                  label={tr('verifications recorded', 'সম্পন্ন যাচাই')}
+                />
+                <Figure
+                  n={commas(overview.chain.reduce((a, c) => a + c.height, 0))}
+                  label={tr('entries on the ledger', 'মোট লেজার ব্লক')}
+                />
+                <Figure
+                  n={overview.chain.every((c) => c.integrity_ok)
+                    ? tr('Nothing', 'কিছুই নয়')
+                    : tr('Alert', 'সতর্কতা')}
+                  label={tr('altered on the ledger', 'লেজারে বিকৃতি')}
                 />
               </div>
             </section>
 
             <section className="obs__section">
-              <p className="stamp-type obs__label">Votes</p>
+              <p className="stamp-type obs__label">{tr('Governance votes', 'গভর্ন্যান্স ভোট ও প্রস্তাব')}</p>
               {overview.governance_events.length === 0 ? (
-                <p className="small obs__explain">Nothing has been put to a vote.</p>
+                <p className="small obs__explain">
+                  {tr('No governance votes are recorded yet.', 'এখনও কোনো ভোট নথিভুক্ত হয়নি।')}
+                </p>
               ) : (
                 <ol className="events">
                   {overview.governance_events.map((e, i) => (
@@ -76,12 +123,15 @@ export default function Observatory() {
                       <span className="event__body">
                         <span className="event__title">{e.title}</span>
                         <span className="small event__meta">
-                          {e.kind.replace(/_/g, ' ')} · opened {longDate(e.opened_at)} · {e.org}
+                          {e.kind.replace(/_/g, ' ')} · {tr('opened', 'শুরু')} {longDate(e.opened_at)} · {e.org}
                         </span>
                       </span>
                       <Seal tone={e.status === 'approved' ? 'sealed' : 'pending'}>
-                        {e.status === 'approved' ? 'Approved'
-                          : e.status === 'pending' ? 'Waiting' : e.status}
+                        {e.status === 'approved'
+                          ? tr('Approved', 'অনুমোদিত')
+                          : e.status === 'pending'
+                            ? tr('Waiting', 'অপেক্ষমাণ')
+                            : e.status}
                       </Seal>
                     </li>
                   ))}
@@ -90,28 +140,28 @@ export default function Observatory() {
             </section>
 
             <section className="obs__section">
-              <p className="stamp-type obs__label">The ledger</p>
+              <p className="stamp-type obs__label">{tr('Ledger channels', 'লেজার চ্যানেল ও অখণ্ডতা')}</p>
               <table className="ghosttable ghosttable--ledger">
                 <thead>
                   <tr>
-                    <th scope="col">Holds</th>
-                    <th scope="col" className="num">Entries</th>
-                    <th scope="col" className="num">Members</th>
-                    <th scope="col">Altered?</th>
+                    <th scope="col">{tr('Channel', 'চ্যানেল')}</th>
+                    <th scope="col" className="num">{tr('Entries', 'ব্লক সংখ্যা')}</th>
+                    <th scope="col" className="num">{tr('Members', 'সদস্য')}</th>
+                    <th scope="col">{tr('Altered?', 'বিকৃত?')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {overview.chain.map((c) => (
                     <tr key={c.channel}>
                       <td>
-                        {channelLabel(c.channel)}
+                        {localizedChannel(c.channel, lang)}
                         <Tech><span className="mono small dim ghosttable__raw">{c.channel}</span></Tech>
                       </td>
                       <td className="mono num">{commas(c.height)}</td>
                       <td className="mono num">{commas(c.members.length)}</td>
                       <td>
                         <Seal tone={c.integrity_ok ? 'sealed' : 'broken'}>
-                          {c.integrity_ok ? 'No' : 'Yes'}
+                          {c.integrity_ok ? tr('No', 'না') : tr('Yes', 'হ্যাঁ')}
                         </Seal>
                       </td>
                     </tr>
@@ -122,34 +172,48 @@ export default function Observatory() {
 
             <section className="obs__section">
               <p className="stamp-type obs__label obs__label--closed">
-                Present, but closed to you
+                {tr('Restricted by server RBAC (Zero-PII enforcement)', 'সার্ভার RBAC দ্বারা সংরক্ষিত (জিরো-PII সুরক্ষা)')}
               </p>
               <p className="small obs__explain">
-                These hold data you cannot open. The server refuses, not just this screen.
+                {tr(
+                  'These endpoints hold factory rows, worker PII, or buyer identities. The server refuses access with HTTP 403.',
+                  'এই এন্ডপয়েন্টগুলোতে কারখানার গোপন সারি, কর্মীর ব্যক্তিগত তথ্য বা ক্রেতার পরিচয় থাকে। সার্ভার সরাসরি HTTP 403 দিয়ে প্রবেশ বন্ধ করে।',
+                )}
               </p>
 
               <div className="obs__closed">
                 <Refused
-                  title="Factory documents"
+                  title={tr('Factory documents & worker rows', 'কারখানার নথিপত্র ও কর্মীদের সারি')}
                   call={() => api.records()}
-                  fallback="Factory documents need a separate legal permission."
+                  fallback={tr(
+                    'Factory documents and worker rows require a separate lawful-basis permission.',
+                    'কারখানার নথি ও কর্মীদের তথ্য দেখতে আলাদা আইনি অনুমোদন প্রয়োজন।',
+                  )}
                 />
                 <Refused
-                  title="Closed months"
+                  title={tr('Closed monthly period seals', 'কারখানার মাসিক সিল')}
                   call={() => api.seals()}
-                  fallback="A closed month is about one named factory."
+                  fallback={tr(
+                    'Monthly period seals belong to named factory sites and are restricted.',
+                    'মাসিক সিল নির্দিষ্ট কারখানার সাথে যুক্ত এবং পর্যবেক্ষকের জন্য সংরক্ষিত।',
+                  )}
                 />
                 <Refused
-                  title="Permissions"
+                  title={tr('Buyer & auditor permissions', 'ক্রেতা ও অডিটরের অনুমতি তালিকা')}
                   call={() => api.grants()}
-                  fallback="Permissions name the buyers involved."
+                  fallback={tr(
+                    'Field grants identify commercial buyer relationships and are restricted.',
+                    'অনুমতি তালিকায় বাণিজ্যিক ক্রেতাদের পরিচয় থাকায় এটি সংরক্ষিত।',
+                  )}
                 />
               </div>
 
               <div className="obs__request">
                 <p className="small">
-                  To get access, the members must vote on it. The request and the vote both
-                  go on the ledger.
+                  {tr(
+                    'Any lawful-basis inspection access requires a formal consortium quorum vote recorded permanently on the ledger.',
+                    'বিশেষ আইনি পরিদর্শনের জন্য কনসোর্টিয়ামের আনুষ্ঠানিক ভোট প্রয়োজন, যা স্থায়ীভাবে লেজারে লিপিবদ্ধ হয়।',
+                  )}
                 </p>
               </div>
             </section>
@@ -160,14 +224,6 @@ export default function Observatory() {
   );
 }
 
-/**
- * A panel that shows its own refusal.
- *
- * It calls the endpoint on demand and prints whatever comes back. If the
- * capability table ever changed so that this role could read one of these, the
- * panel would fill with data rather than continuing to claim a boundary that no
- * longer existed.
- */
 function Refused({
   title, call, fallback,
 }: {
@@ -175,6 +231,7 @@ function Refused({
   call: () => Promise<unknown>;
   fallback: string;
 }) {
+  const { tr } = useLang();
   const [result, setResult] = useState<'idle' | 'denied' | 'open'>('idle');
   const [error, setError] = useState<ApiError | null>(null);
   const [rows, setRows] = useState<number>(0);
@@ -196,14 +253,16 @@ function Refused({
         <p className="stamp-type ghost__head">{title}</p>
         {result === 'idle' && (
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => void attempt()}>
-            Try to open it
+            {tr('Test server refusal (403)', 'সার্ভার প্রত্যাখ্যান যাচাই করুন (403)')}
           </button>
         )}
         {result === 'denied' && error && <Failed error={error} />}
         {result === 'open' && (
           <p className="small">
-            The server sent {commas(rows)} row{rows === 1 ? '' : 's'}. This is no longer
-            closed to you.
+            {tr(
+              `The server returned ${commas(rows)} row${rows === 1 ? '' : 's'}. This endpoint is no longer restricted.`,
+              `সার্ভার ${commas(rows)}টি সারি ফেরত দিয়েছে। এই সীমা এখন আর বন্ধ নেই।`,
+            )}
           </p>
         )}
       </div>
@@ -219,3 +278,4 @@ function Figure({ n, label }: { n: number | string; label: string }) {
     </div>
   );
 }
+

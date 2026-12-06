@@ -224,3 +224,115 @@
 /* The detail switch sits above the identity block: it changes what every
    screen shows, so it belongs with the account, not on any one page. */
 .nav__foot .dtoggle { margin-bottom: var(--s4); }
+
+.nav__brandrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.nav__brandrow .nav__wordmark {
+  min-width: 0;
+}
+
+/* Extend font stacks with Noto Sans Bengali so Bangla renders crisply across
+   every route alongside Fraunces, Inter, and IBM Plex Mono. */
+:root {
+  --font-display: 'Fraunces', 'Noto Sans Bengali', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Inter', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans Bengali', 'SF Mono', Menlo, monospace;
+}
+
+/* Preserve Bengali conjuncts and vowel matras without letter-spacing gaps or
+   tight display clipping. */
+html[lang='bn'] body {
+  line-height: 1.68;
+}
+
+html[lang='bn'] h1,
+html[lang='bn'] h2,
+html[lang='bn'] h3,
+html[lang='bn'] h4 {
+  letter-spacing: 0;
+  line-height: 1.28;
+}
+
+html[lang='bn'] .hero-type {
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+html[lang='bn'] .stamp-type,
+html[lang='bn'] .dtoggle {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Bilingual switch: বাংলা | EN */
+.ltoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border: 1px solid var(--thread-35);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.ltoggle__btn {
+  border: 0;
+  background: none;
+  padding: 2px 5px;
+  border-radius: var(--r-sm);
+  color: var(--ink-quiet);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  transition: color var(--m-instant), background var(--m-instant);
+}
+
+.ltoggle__btn:hover { color: var(--ink); }
+
+.ltoggle__btn.is-on {
+  color: var(--ink-on-brass);
+  background: var(--brass);
+  font-weight: 600;
+}
+
+.ltoggle__sep {
+  color: var(--thread-35);
+  font-size: 10px;
+  user-select: none;
+}
+
+.ltoggle--dark {
+  border-color: var(--slub-40);
+}
+
+.ltoggle--dark .ltoggle__btn {
+  color: var(--thread-lit);
+}
+
+.ltoggle--dark .ltoggle__btn:hover {
+  color: var(--raw-cotton);
+}
+
+.ltoggle--dark .ltoggle__btn.is-on {
+  color: var(--ink-on-brass);
+  background: var(--brass);
+}
+
+.ltoggle--dark .ltoggle__sep {
+  color: var(--slub-40);
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    gap: var(--s2);
+  }
+}

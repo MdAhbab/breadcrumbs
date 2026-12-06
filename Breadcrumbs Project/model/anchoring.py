@@ -25,19 +25,27 @@ from .chaincode.anchor import record_element, seal_element
 
 
 def install_group(
-    consortium, channel: str, group: RSAGroup, transcript, timestamp: str
+    consortium,
+    channel: str,
+    group: RSAGroup,
+    transcript,
+    timestamp: str,
+    minimum_iterations: int | None = None,
 ) -> dict[str, Any]:
     """Publish the accumulator parameters and the ceremony that produced them."""
+    args: dict[str, Any] = {
+        "group": group.to_dict(),
+        "parameters_hash": group.parameters_hash,
+        "transcript": transcript.to_dict(),
+        "timestamp": timestamp,
+    }
+    if minimum_iterations is not None:
+        args["minimum_iterations"] = int(minimum_iterations)
     _, result, response = consortium.network.invoke(
         channel,
         "anchor",
         "init_group",
-        {
-            "group": group.to_dict(),
-            "parameters_hash": group.parameters_hash,
-            "transcript": transcript.to_dict(),
-            "timestamp": timestamp,
-        },
+        args,
         submitter=consortium.who("rafiqul.islam"),
         endorsers=consortium.endorsers(["ApexTextileMSP", "BVCertificationMSP"]),
         timestamp=timestamp,
