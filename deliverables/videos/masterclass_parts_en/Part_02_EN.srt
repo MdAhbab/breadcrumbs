@@ -1,0 +1,215 @@
+1
+00:00:00,400 --> 00:00:02,847
+Welcome to Part Two, where we walk through
+
+2
+00:00:02,877 --> 00:00:05,303
+the factory side of the software step by step.
+
+3
+00:00:05,373 --> 00:00:08,587
+We designed these screens for busy HR, safety,
+
+4
+00:00:08,617 --> 00:00:11,772
+chemical, and utility clerks on our factory floor.
+
+5
+00:00:11,842 --> 00:00:14,549
+If a clerk can attach a file to an email,
+
+6
+00:00:14,579 --> 00:00:17,896
+they can learn this entire workspace in thirty minutes.
+
+7
+00:00:18,446 --> 00:00:21,710
+Staff open Breadcrumbs in any regular Chrome
+
+8
+00:00:21,740 --> 00:00:25,063
+or Edge browser over our local factory network.
+
+9
+00:00:25,133 --> 00:00:28,441
+Right at the top bar sits the Bangla and English switch,
+
+10
+00:00:28,471 --> 00:00:32,175
+flipping every menu and button in one click without reloading.
+
+11
+00:00:32,245 --> 00:00:36,024
+During pilot testing, teams use one-click sign-in,
+
+12
+00:00:36,054 --> 00:00:40,096
+while live plants enable passwords plus six-digit phone codes.
+
+13
+00:00:40,646 --> 00:00:42,652
+Once signed in, the Factory Dashboard
+
+14
+00:00:42,682 --> 00:00:45,037
+puts four daily actions right up front.
+
+15
+00:00:45,107 --> 00:00:47,991
+At the top, clerks see how many files are published,
+
+16
+00:00:48,021 --> 00:00:51,724
+how many buyer requests are waiting, and which months need closing.
+
+17
+00:00:51,794 --> 00:00:55,421
+Below that sit one-click shortcuts for uploading registers,
+
+18
+00:00:55,451 --> 00:00:59,618
+sealing a month, answering buyers, and exporting sync packs.
+
+19
+00:01:00,168 --> 00:01:03,118
+Clicking Upload a Document reveals seven one-click
+
+20
+00:01:03,148 --> 00:01:06,241
+CSV templates matching our real factory logs:
+
+21
+00:01:06,271 --> 00:01:10,966
+Payroll, Safety, Chemical ZDHC, Machine Maintenance,
+
+22
+00:01:10,996 --> 00:01:14,196
+Production Output, LEED Utility, and Certificates.
+
+23
+00:01:14,266 --> 00:01:17,491
+Clerks either download a clean Excel template
+
+24
+00:01:17,521 --> 00:01:20,846
+or drop in an export from HR or ERP software.
+
+25
+00:01:20,916 --> 00:01:23,013
+Notice the right card confirming
+
+26
+00:01:23,043 --> 00:01:25,406
+every row stays inside our building.
+
+27
+00:01:25,956 --> 00:01:29,725
+When the clerk clicks Publish, our local factory server
+
+28
+00:01:29,755 --> 00:01:33,018
+attaches a fresh random secret code to every row and
+
+29
+00:01:33,048 --> 00:01:36,270
+computes one master fingerprint in milliseconds.
+
+30
+00:01:36,340 --> 00:01:38,616
+The confirmation screen appears
+
+31
+00:01:38,646 --> 00:01:40,360
+right away with a unique document ID.
+
+32
+00:01:40,430 --> 00:01:44,902
+Our original spreadsheet stays safely inside our local vault,
+
+33
+00:01:44,932 --> 00:01:48,084
+while only the short fingerprint enters the shared log.
+
+34
+00:01:48,634 --> 00:01:52,025
+Opening any uploaded file shows three green math checks at
+
+35
+00:01:52,055 --> 00:01:55,193
+the top, followed by our quick statistical checker below.
+
+36
+00:01:55,263 --> 00:01:58,554
+Running in one millisecond on an ordinary CPU,
+
+37
+00:01:58,584 --> 00:02:02,135
+it flags unusual overtime spikes or column typos
+
+38
+00:02:02,165 --> 00:02:05,387
+so our clerk can fix mistakes before month-end.
+
+39
+00:02:05,457 --> 00:02:07,907
+The screen clearly states this score is
+
+40
+00:02:07,937 --> 00:02:10,706
+a review helper, never compliance proof.
+
+41
+00:02:11,256 --> 00:02:14,078
+Under Sharing and Permissions, our factory
+
+42
+00:02:14,108 --> 00:02:16,899
+stays in complete control of who sees what.
+
+43
+00:02:16,969 --> 00:02:18,945
+Here a buyer asks to check only the
+
+44
+00:02:18,975 --> 00:02:21,231
+Net Pay column for February payroll.
+
+45
+00:02:21,301 --> 00:02:25,418
+Our manager picks the document and clicks Approve or Refuse.
+
+46
+00:02:25,488 --> 00:02:28,671
+Even after approval, every other column and every worker
+
+47
+00:02:28,701 --> 00:02:32,598
+name stays hidden, and access expires automatically.
+
+48
+00:02:33,148 --> 00:02:35,793
+At month-end, our plant manager opens
+
+49
+00:02:35,823 --> 00:02:38,457
+Month-End Closing and clicks Close This Month,
+
+50
+00:02:38,487 --> 00:02:41,742
+locking the exact document count for each register type.
+
+51
+00:02:41,812 --> 00:02:46,159
+What if a genuine wastewater lab test arrives three days late?
+
+52
+00:02:46,229 --> 00:02:48,775
+Instead of secretly editing old files,
+
+53
+00:02:48,805 --> 00:02:51,283
+we reopen the month with a written note,
+
+54
+00:02:51,313 --> 00:02:55,152
+add the late file, and reseal Version Two transparently.

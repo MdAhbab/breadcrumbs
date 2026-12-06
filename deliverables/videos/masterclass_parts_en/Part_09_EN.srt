@@ -1,0 +1,203 @@
+1
+00:00:00,400 --> 00:00:01,492
+Welcome to Part Nine!
+
+2
+00:00:01,562 --> 00:00:04,965
+Factory software succeeds only when plant managers
+
+3
+00:00:04,995 --> 00:00:08,603
+pace the rollout around real shipping seasons.
+
+4
+00:00:08,673 --> 00:00:11,769
+Here is how we roll out Breadcrumbs in three to six
+
+5
+00:00:11,799 --> 00:00:14,928
+months under management's guidance, partner with BGMEA,
+
+6
+00:00:14,958 --> 00:00:17,633
+onboard buyers, and support four UN goals.
+
+7
+00:00:18,183 --> 00:00:21,057
+Our core rollout runs across sixteen weeks in
+
+8
+00:00:21,087 --> 00:00:24,579
+three clear phases, with comfortable breathing room
+
+9
+00:00:24,609 --> 00:00:27,673
+out to six months around peak shipping seasons.
+
+10
+00:00:27,743 --> 00:00:31,196
+Weeks One to Four run the single-plant shadow pilot,
+
+11
+00:00:31,226 --> 00:00:33,498
+followed by an executive review gate.
+
+12
+00:00:33,568 --> 00:00:37,432
+Weeks Five to Ten add our second plant and Comilla Spinning,
+
+13
+00:00:37,462 --> 00:00:40,730
+and Weeks Eleven to Sixteen complete all four plants.
+
+14
+00:00:41,280 --> 00:00:45,084
+Every operational choice stays in our management team's hands.
+
+15
+00:00:45,154 --> 00:00:47,907
+Our directors and plant general managers choose which
+
+16
+00:00:47,937 --> 00:00:52,162
+flagship plant goes first, pick the monthly closing date,
+
+17
+00:00:52,192 --> 00:00:54,775
+such as the fifth of the following month,
+
+18
+00:00:54,805 --> 00:00:57,377
+and decide which buyer sees proofs first.
+
+19
+00:00:57,447 --> 00:01:01,203
+Meanwhile, floor clerks keep their regular spreadsheets
+
+20
+00:01:01,233 --> 00:01:04,196
+and finish uploads in under fifteen minutes a week.
+
+21
+00:01:04,746 --> 00:01:07,506
+When we speak with BGMEA colleagues running
+
+22
+00:01:07,536 --> 00:01:10,526
+AWARE or TextileGenesis Digital Passport pilots,
+
+23
+00:01:10,556 --> 00:01:13,707
+our message is collaborative, never competitive.
+
+24
+00:01:13,777 --> 00:01:16,492
+Fiber-tracing platforms track how physical
+
+25
+00:01:16,522 --> 00:01:19,605
+cotton moves from spinner to garment maker.
+
+26
+00:01:19,675 --> 00:01:22,497
+Breadcrumbs complements them as each factory's private
+
+27
+00:01:22,527 --> 00:01:26,844
+Bangladesh vault, proving that the wage, safety, chemical,
+
+28
+00:01:26,874 --> 00:01:29,517
+and solar logs behind that passport are complete.
+
+29
+00:01:30,067 --> 00:01:34,577
+For foreign buyers, onboarding takes zero IT integration
+
+30
+00:01:34,607 --> 00:01:38,658
+on day one because we attach browser verification links and
+
+31
+00:01:38,688 --> 00:01:42,220
+signed JSON packs straight to normal RFQ and audit emails.
+
+32
+00:01:42,290 --> 00:01:46,097
+European brands get ready-made Digital Passport files;
+
+33
+00:01:46,127 --> 00:01:50,752
+Gunze Japan partners check Savar solar and steam logs in nine
+
+34
+00:01:50,782 --> 00:01:54,554
+milliseconds; and US buyers get rapid yarn-origin lineage.
+
+35
+00:01:55,104 --> 00:01:59,617
+Accredited auditors and domestic inspectors benefit right away too.
+
+36
+00:01:59,687 --> 00:02:02,829
+When an auditor checks twelve months of sealed counts
+
+37
+00:02:02,859 --> 00:02:06,836
+in ten seconds before even driving to Savar or Comilla,
+
+38
+00:02:06,866 --> 00:02:10,564
+on-site visits become shorter and far less disruptive.
+
+39
+00:02:10,634 --> 00:02:14,560
+Meanwhile, DIFE and BEPZA observers gain continuous chain-health
+
+40
+00:02:14,590 --> 00:02:18,409
+assurance without taking custody of sensitive worker IDs.
+
+41
+00:02:18,959 --> 00:02:23,643
+Our four plants also generate monthly proof for four UN Sustainable
+
+42
+00:02:23,673 --> 00:02:27,916
+Development Goals: SDG 8 Decent Work via wage and safety seals;
+
+43
+00:02:27,946 --> 00:02:32,257
+SDG 9 Efficient Industry using our 18-kilobyte CPU checker;
+
+44
+00:02:32,287 --> 00:02:36,016
+SDG 12 Responsible Production on chemicals and yarn;
+
+45
+00:02:36,046 --> 00:02:40,671
+and SDG 13 Climate Action across solar, steam, and ETP logs.
+
+46
+00:02:41,221 --> 00:02:44,316
+Starting takes just three lightweight steps: select Gunze
+
+47
+00:02:44,346 --> 00:02:47,912
+United or our LEED Platinum garment unit as Plant One,
+
+48
+00:02:47,942 --> 00:02:52,291
+assign one compliance lead and one IT administrator, and authorize
+
+49
+00:02:52,321 --> 00:02:56,018
+the risk-capped eight-thousand-dollar four-week shadow pilot.
+
+50
+00:02:56,088 --> 00:02:58,832
+In Part Ten, our final chapter, we stress-test
+
+51
+00:02:58,862 --> 00:03:01,988
+six ways this project could fail in practice!

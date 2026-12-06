@@ -1,0 +1,219 @@
+1
+00:00:00,400 --> 00:00:01,812
+Welcome to Part Three!
+
+2
+00:00:01,882 --> 00:00:05,179
+Now let us step into the shoes of the four external
+
+3
+00:00:05,209 --> 00:00:07,865
+groups who interact with our United Group plants:
+
+4
+00:00:07,895 --> 00:00:10,571
+international buyers, accredited auditors,
+
+5
+00:00:10,601 --> 00:00:14,118
+BGMEA consortium peers, and government inspectors.
+
+6
+00:00:14,188 --> 00:00:16,303
+None of them install any software at all.
+
+7
+00:00:16,373 --> 00:00:19,818
+Every check runs cleanly inside a regular web browser.
+
+8
+00:00:20,368 --> 00:00:24,150
+First, look at the Buyer Portal when a European, US,
+
+9
+00:00:24,180 --> 00:00:27,842
+or Japanese brand wants to check wage or chemical compliance.
+
+10
+00:00:27,912 --> 00:00:32,398
+Instead of asking for our whole payroll workbook, the buyer
+
+11
+00:00:32,428 --> 00:00:36,276
+ticks one column, such as Net Pay in Taka or chemical CAS number.
+
+12
+00:00:36,346 --> 00:00:38,263
+Notice the gray bar below: worker
+
+13
+00:00:38,293 --> 00:00:41,332
+identity columns cannot even be requested.
+
+14
+00:00:41,882 --> 00:00:44,457
+Once our factory approves that request,
+
+15
+00:00:44,487 --> 00:00:46,804
+the buyer opens Verify a Document.
+
+16
+00:00:46,874 --> 00:00:49,384
+Look at the table: Net Pay in Taka is visible
+
+17
+00:00:49,414 --> 00:00:53,851
+row by row, while Basic Pay, Grade, Deductions,
+
+18
+00:00:53,881 --> 00:00:56,707
+and Overtime stay locked behind gray blocks.
+
+19
+00:00:56,777 --> 00:01:00,981
+Clicking Check Every Row verifies mathematically in milliseconds
+
+20
+00:01:01,011 --> 00:01:04,242
+that every shown Taka figure matches our original upload.
+
+21
+00:01:04,792 --> 00:01:08,544
+Next comes the buyer's favorite screen: Monthly Completeness.
+
+22
+00:01:08,614 --> 00:01:12,032
+Here, twenty-four payroll files were locked at month-end,
+
+23
+00:01:12,062 --> 00:01:14,684
+yet only twenty-three were shared with this buyer.
+
+24
+00:01:14,754 --> 00:01:18,648
+Instantly, a bright red alert flags twenty-three
+
+25
+00:01:18,678 --> 00:01:20,789
+disclosed versus twenty-four sealed!
+
+26
+00:01:20,859 --> 00:01:23,667
+The buyer catches the missing file right away,
+
+27
+00:01:23,697 --> 00:01:27,634
+while the unshared file's private rows still remain confidential.
+
+28
+00:01:28,184 --> 00:01:31,083
+Now look at the workspace for an independent inspection
+
+29
+00:01:31,113 --> 00:01:33,937
+firm such as Bureau Veritas or an RSC safety team.
+
+30
+00:01:34,007 --> 00:01:38,135
+Instead of opening fifty-three spreadsheets by hand,
+
+31
+00:01:38,165 --> 00:01:41,131
+the auditor clicks Run All 53 to verify
+
+32
+00:01:41,161 --> 00:01:43,852
+every mathematical receipt in seconds.
+
+33
+00:01:43,922 --> 00:01:48,273
+Routine checks log lightweight review receipts, while full physical
+
+34
+00:01:48,303 --> 00:01:51,749
+inspections record a signed batch certificate on the right.
+
+35
+00:01:52,299 --> 00:01:56,152
+Third is the BGMEA Consortium Administrator view.
+
+36
+00:01:56,222 --> 00:01:59,775
+Nobody wants a verification network where one software
+
+37
+00:01:59,805 --> 00:02:03,167
+vendor or one single company can rewrite the rules alone.
+
+38
+00:02:03,237 --> 00:02:06,373
+Admitting a new factory member, reviewing repeated
+
+39
+00:02:06,403 --> 00:02:09,329
+completeness gaps, or approving shared checker
+
+40
+00:02:09,359 --> 00:02:12,375
+updates requires a transparent three-of-five vote
+
+41
+00:02:12,405 --> 00:02:15,311
+recorded permanently across member organizations.
+
+42
+00:02:15,861 --> 00:02:18,959
+Fourth is the Regulator Observatory built for labor
+
+43
+00:02:18,989 --> 00:02:21,748
+and export-zone authorities like DIFE and BEPZA.
+
+44
+00:02:21,818 --> 00:02:25,977
+Inspectors see live network health, total sealed entries, governance
+
+45
+00:02:26,007 --> 00:02:29,539
+votes, and tamper checks showing nothing has been altered.
+
+46
+00:02:29,609 --> 00:02:32,222
+At the same time, zero worker names,
+
+47
+00:02:32,252 --> 00:02:35,346
+National IDs, or commercial prices appear unless
+
+48
+00:02:35,376 --> 00:02:37,989
+a specific legal inspection grant is issued.
+
+49
+00:02:38,539 --> 00:02:41,421
+Finally, what if a buyer wants a portable
+
+50
+00:02:41,451 --> 00:02:43,519
+file to attach to their own sourcing system
+
+51
+00:02:43,549 --> 00:02:46,024
+or European Digital Product Passport folder?
+
+52
+00:02:46,094 --> 00:02:49,836
+On the Stakeholder Sync page, one click downloads a signed
+
+53
+00:02:49,866 --> 00:02:53,476
+JSON Proof Pack stamped with its own digital fingerprint.
+
+54
+00:02:53,546 --> 00:02:55,887
+Next in Part Four, we pop the hood
+
+55
+00:02:55,917 --> 00:02:57,978
+and explain the engine in plain words.

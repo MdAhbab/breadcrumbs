@@ -1,0 +1,199 @@
+1
+00:00:00,400 --> 00:00:03,071
+Welcome to Part Ten, our final chapter!
+
+2
+00:00:03,141 --> 00:00:06,990
+Good engineers never pretend a software tool is magic.
+
+3
+00:00:07,060 --> 00:00:10,214
+Before deploying across four factories, our team asked a
+
+4
+00:00:10,244 --> 00:00:14,236
+tough question: how could this project fail in the real world?
+
+5
+00:00:14,306 --> 00:00:16,618
+Here are six concrete failure modes and the
+
+6
+00:00:16,648 --> 00:00:19,882
+engineering and operational fixes behind each one.
+
+7
+00:00:20,432 --> 00:00:22,659
+Failure Mode One: what if someone types
+
+8
+00:00:22,689 --> 00:00:24,812
+bad numbers into Excel before uploading?
+
+9
+00:00:24,882 --> 00:00:29,436
+A digital fingerprint only proves a file was unchanged after upload.
+
+10
+00:00:29,506 --> 00:00:32,780
+Our fix links the vault read-only to biometric clocks,
+
+11
+00:00:32,810 --> 00:00:36,597
+bank and bKash payout logs, and solar or steam meters,
+
+12
+00:00:36,627 --> 00:00:39,774
+paired with cross-sheet checks and random witness audits.
+
+13
+00:00:40,324 --> 00:00:44,152
+Failure Mode Two: in Month One, the shared log runs on one
+
+14
+00:00:44,182 --> 00:00:47,971
+managed cluster where a top server admin could pause ordering.
+
+15
+00:00:48,041 --> 00:00:51,940
+Our repository already ships matching Hyperledger Fabric
+
+16
+00:00:51,970 --> 00:00:55,739
+contracts with byte-identical SHA-256 fingerprints,
+
+17
+00:00:55,769 --> 00:00:59,962
+so Phase Three distributes peer nodes across United Group,
+
+18
+00:00:59,992 --> 00:01:03,209
+auditors, and BGMEA with zero API rewrites.
+
+19
+00:01:03,759 --> 00:01:07,575
+Failure Mode Three: what if clerks share one password,
+
+20
+00:01:07,605 --> 00:01:10,284
+or an outside witness colludes on a bad sheet?
+
+21
+00:01:10,354 --> 00:01:13,569
+Live plants enforce individual staff keys with
+
+22
+00:01:13,599 --> 00:01:16,934
+six-digit phone 2FA and require joint HR and Plant GM
+
+23
+00:01:16,964 --> 00:01:20,734
+approval for every Month-End Lock, backed by permanent
+
+24
+00:01:20,764 --> 00:01:24,006
+dual signatures and heavy reputation penalties.
+
+25
+00:01:24,556 --> 00:01:28,048
+Failure Mode Four: our 18-kilobyte statistical helper
+
+26
+00:01:28,078 --> 00:01:32,321
+starts on synthetic tables, which could misread real
+
+27
+00:01:32,351 --> 00:01:35,815
+pre-holiday overtime patterns and raise extra false alarms.
+
+28
+00:01:35,885 --> 00:01:39,191
+During Weeks One to Four of the shadow pilot, we calibrate
+
+29
+00:01:39,221 --> 00:01:42,701
+and retrain it on the plant CPU in twenty-five seconds at
+
+30
+00:01:42,731 --> 00:01:46,035
+a five percent false-alarm cap, never blocking uploads.
+
+31
+00:01:46,585 --> 00:01:50,447
+Failure Mode Five: global buyers already juggle Sedex,
+
+32
+00:01:50,477 --> 00:01:54,407
+BSCI, SLCP, Higg, and AWARE logins,
+
+33
+00:01:54,437 --> 00:01:56,470
+so what if they refuse another portal?
+
+34
+00:01:56,540 --> 00:01:59,188
+We never force new accounts or installs!
+
+35
+00:01:59,258 --> 00:02:03,249
+Merchandising attaches self-verifying browser links and
+
+36
+00:02:03,279 --> 00:02:06,711
+signed 48-kilobyte JSON packs straight to RFQ emails,
+
+37
+00:02:06,741 --> 00:02:10,588
+while our internal time savings start on Day One.
+
+38
+00:02:11,138 --> 00:02:14,810
+Failure Mode Six: what if clerks resent double entry during
+
+39
+00:02:14,840 --> 00:02:19,334
+payroll week, or roadwork cuts fiber internet in Savar or Comilla?
+
+40
+00:02:19,404 --> 00:02:23,023
+Our local folder watcher grabs scheduled ERP CSV exports
+
+41
+00:02:23,053 --> 00:02:27,315
+automatically with near-zero typing, and our LAN vault keeps working
+
+42
+00:02:27,345 --> 00:02:31,531
+offline, syncing receipts automatically once internet returns.
+
+43
+00:02:32,081 --> 00:02:35,709
+And that completes our ten-part English Masterclass!
+
+44
+00:02:35,779 --> 00:02:39,151
+Across LEED Platinum garment lines, Gunze United's solar
+
+45
+00:02:39,181 --> 00:02:43,222
+and steam plant, Comilla Spinning, and United Rotospin,
+
+46
+00:02:43,252 --> 00:02:45,964
+our United Group teams already set the standard.
+
+47
+00:02:46,034 --> 00:02:49,340
+Starting with a risk-capped, eight-thousand-dollar,
+
+48
+00:02:49,370 --> 00:02:52,213
+four-week pilot and zero line stops, let us turn
+
+49
+00:02:52,243 --> 00:02:55,053
+our daily excellence into instant proof worldwide.
+
+50
+00:02:55,123 --> 00:02:56,608
+Thank you for building with us!

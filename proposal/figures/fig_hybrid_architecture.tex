@@ -1,4 +1,4 @@
-% Figure 2: Breadcrumbs Hybrid Enterprise Architecture & Stakeholder Sync
+% Figure 3: Physical PC-to-HQ-to-Cloud Setup & 5-Stakeholder Access Boundary
 % Required packages: tikz, graphicx, xcolor
 % Required TikZ libraries: positioning, shapes.geometric, arrows.meta, calc, fit, backgrounds
 \providecolor{ugnavy}{HTML}{0F2942}%
@@ -27,7 +27,7 @@
 % Canvas: 19.8 cm x 8.85 cm -> scales cleanly to 17.2 cm x 7.68 cm at \textwidth
 
 % ============================================================================
-% COLUMN 1: CENTRALIZED FACTORY PRIVATE VAULT (x = 0.00 to 5.85, y = 0.90 to 8.85)
+% COLUMN 1: 1. FACTORY PC - PASSWORD-LOCKED LOCAL DB (x = 0.00 to 5.85, y = 0.90 to 8.85)
 % ============================================================================
 \path[rounded corners=5pt, fill=uglight, draw=ugnavy!60, line width=0.95pt]
   (0.00, 0.90) rectangle (5.85, 8.85);
@@ -36,35 +36,35 @@
   \fill[ugnavy] (0.00, 7.82) rectangle (5.85, 8.85);
 \end{scope}
 \node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (0.24, 8.48)
-  {Centralized Factory Vault};
+  {1. Our Factory PC (Local DB)};
 \node[anchor=west, text=uglight!85, font=\sffamily\scriptsize] at (0.24, 8.08)
-  {United Group LAN Edge VM (Off-Chain)};
+  {Inside Plant Office LAN \textbar\ Outsiders Never Get DB};
 
-% ERP / CSV Ingest card (y = 6.46 to 7.60)
+% Excel / CSV Upload card (y = 6.46 to 7.60)
 \path[rounded corners=3.5pt, fill=ugnavy!6, draw=ugnavy!35, line width=0.65pt]
   (0.24, 6.46) rectangle (5.61, 7.60);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (0.40, 7.50)
-  {ERP / CSV Ingest (Zero Disruption)};
+  {Excel / CSV Upload (Bangla \& English)};
 \node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=5.05cm, align=left]
-  at (0.40, 7.12) {6 Schemas: Payroll, Safety, ZDHC Chemical, Maintenance, Output \& LEED Logs};
+  at (0.40, 7.12) {6 Sheets: Salary, Safety, Chem, Machines, Output \& Solar/Steam};
 
-% Down arrow into vault store
+% Down arrow into local DB
 \draw[arr, ugnavy!80] (2.925, 6.46) -- (2.925, 6.14);
 
-% Encrypted Vault Store card (y = 2.48 to 6.14)
+% Password-Locked Local DB card (y = 2.48 to 6.14)
 \path[innercard, draw=ugnavy!45] (0.24, 2.48) rectangle (5.61, 6.14);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (0.40, 6.00)
-  {AES-Fernet Vault Store};
+  {Password-Locked Local Database};
 \node[anchor=north east, fill=ugteal!14, draw=ugteal!65, rounded corners=2pt,
-      inner xsep=5pt, inner ysep=1.5pt, text=ugteal!85!black, font=\sffamily\bfseries\tiny]
+      inner xsep=4.5pt, inner ysep=1.5pt, text=ugteal!85!black, font=\sffamily\bfseries\tiny]
   at (5.45, 5.99) {ERASABLE};
 
-% Vault entity rows (4 evenly spaced rows)
+% 4 rows inside Factory PC
 \foreach \yy/\title/\sub in {
-  5.18/{Raw Register Rows \& Worker PII}/{Wages, shifts, unit costs (stays local)},
-  4.38/{Per-Row Cryptographic Salts}/{Enables single-cell selective disclosure},
-  3.58/{Buyer Narrow-Scope Requests}/{Commercial scope workflow prior to grant},
-  2.78/{Review Attestations \& Audit Chain}/{Named sign-offs + hash-chained access log}
+  5.18/{Full Sheets \& Worker Names/NIDs}/{Salaries \& unit prices stay on this PC},
+  4.38/{Secret Row Codes}/{Random code per row blocks wage guessing},
+  3.58/{18 KB Quick Math Checker (1 ms)}/{Flags typos on office CPU (\$0 GPU cost)},
+  2.78/{Offline Queue \& Nightly Backup}/{Saves locally if Wi-Fi drops; syncs later}
 }{
   \fill[uglight, rounded corners=2.5pt, draw=ugborder!75, line width=0.45pt]
     (0.40, \yy-0.18) rectangle (5.45, \yy+0.46);
@@ -77,12 +77,12 @@
 \path[rounded corners=3.5pt, fill=ugamber!12, draw=ugamber, line width=0.8pt]
   (0.24, 1.08) rectangle (5.61, 2.26);
 \node[anchor=north west, text=ugamber!80!black, font=\sffamily\bfseries\footnotesize] at (0.40, 2.16)
-  {Strict Data Sovereignty \& Privacy};
+  {Bangladesh Data Protection Ready};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=5.05cm, align=left]
-  at (0.40, 1.78) {Sub-10\,ms local queries; crypto-shreddable for labor privacy; zero cost leakage.};
+  at (0.40, 1.78) {Gigabyte DB never leaves our plant; deleting a key erases retired personal rows.};
 
 % ============================================================================
-% COLUMN 2: PERMISSIONED BLOCKCHAIN PROOF PLANE (x = 7.05 to 13.15, y = 0.90 to 8.85)
+% COLUMN 2: 2. HEAD OFFICE PC + 24/7 CLOUD RELAY (x = 7.05 to 13.15, y = 0.90 to 8.85)
 % ============================================================================
 \path[rounded corners=5pt, fill=ugteal!5, draw=ugteal!75, line width=0.95pt]
   (7.05, 0.90) rectangle (13.15, 8.85);
@@ -91,50 +91,50 @@
   \fill[ugteal] (7.05, 7.82) rectangle (13.15, 8.85);
 \end{scope}
 \node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (7.29, 8.48)
-  {Blockchain Proof Plane};
+  {2. HQ PC + 24/7 Cloud Relay};
 \node[anchor=west, text=uglight!90, font=\sffamily\scriptsize] at (7.29, 8.08)
-  {Permissioned Ledger \textbullet\ X.509 RSA-3072 MSP};
+  {Shared Receipt Log \textbullet\ Official Org IDs \textbullet\ \$0 Fees};
 
-% Chaincode 1: doccustody (y = 4.90 to 7.60)
-\path[innercard, draw=ugteal!70] (7.29, 4.90) rectangle (12.91, 7.60);
-\node[anchor=west, fill=ugteal!14, rounded corners=2pt, inner xsep=6pt, inner ysep=2.5pt,
-      text=ugteal!85!black, font=\ttfamily\bfseries\scriptsize] at (7.45, 7.30) {doccustody};
+% Sub-card 1: United Group Head Office PC (y = 5.88 to 7.60)
+\path[innercard, draw=ugnavy!50] (7.29, 5.88) rectangle (12.91, 7.60);
+\node[anchor=west, fill=ugnavy!10, rounded corners=2pt, inner xsep=6pt, inner ysep=2.2pt,
+      text=ugnavy, font=\sffamily\bfseries\scriptsize] at (7.45, 7.30) {Head Office PC};
 \node[anchor=east, text=ugslate, font=\sffamily\bfseries\scriptsize] at (12.75, 7.30)
-  {Custody \& Completeness};
+  {Step 2: Day-1 Internet Link};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=5.30cm, align=left]
   at (7.45, 6.95) {%
-    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Salted File Hashes} (tamper-evident rows)\\[4.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Monthly Period Seals} \& amendment counts\\[4.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Expiring Field Grants} \& verify receipts\\[4.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Assigned Witness} counter-signatures%
+    \textcolor{ugnavy}{\textbf{\textbullet}}\ Tracks live monthly locks across 4 plants\\[3.5pt]
+    \textcolor{ugnavy}{\textbf{\textbullet}}\ Links yarn \& thread lots to garments%
   };
 
-% Chaincode 2: anchor (y = 3.00 to 4.68)
-\path[innercard, draw=ugnavy!45] (7.29, 3.00) rectangle (12.91, 4.68);
-\node[anchor=west, fill=ugnavy!10, rounded corners=2pt, inner xsep=6pt, inner ysep=2.5pt,
-      text=ugnavy, font=\ttfamily\bfseries\scriptsize] at (7.45, 4.38) {anchor};
-\node[anchor=east, text=ugslate, font=\sffamily\bfseries\scriptsize] at (12.75, 4.38)
-  {Batch Proofs \& Anti-Backdating};
+% Sub-card 2: Receipt Codes & Month-End Locks (y = 3.52 to 5.68)
+\path[innercard, draw=ugteal!70] (7.29, 3.52) rectangle (12.91, 5.68);
+\node[anchor=west, fill=ugteal!14, rounded corners=2pt, inner xsep=6pt, inner ysep=2.2pt,
+      text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (7.45, 5.38) {24/7 Cloud Relay};
+\node[anchor=east, text=ugslate, font=\sffamily\bfseries\scriptsize] at (12.75, 5.38)
+  {Step 4: Always-On Receipts};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=5.30cm, align=left]
-  at (7.45, 4.03) {%
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ \textbf{Batch Accumulator} (9\,ms, $403\times$ faster)\\[4.5pt]
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ \textbf{Time-Delay Beacon} (blocks backdating)%
+  at (7.45, 5.03) {%
+    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Digital Receipt Numbers} (zero worker names)\\[3.5pt]
+    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{Month-End File-Count Lock} ($4 \neq 5$ check)\\[3.5pt]
+    \textcolor{ugteal}{\textbf{\textbullet}}\ \textbf{3-Step Late Fix} (Reopen $\rightarrow$ Version 2)%
   };
 
-% Chaincode 3: fedmodel (y = 1.12 to 2.78)
-\path[innercard, draw=ugamber!75] (7.29, 1.12) rectangle (12.91, 2.78);
-\node[anchor=west, fill=ugamber!16, rounded corners=2pt, inner xsep=6pt, inner ysep=2.5pt,
-      text=ugamber!80!black, font=\ttfamily\bfseries\scriptsize] at (7.45, 2.48) {fedmodel};
-\node[anchor=east, text=ugslate, font=\sffamily\bfseries\scriptsize] at (12.75, 2.48)
-  {Gate-Governed CPU Triage};
+% Sub-card 3: Fast Batch Check, Time-Step Lock & Team Vote (y = 1.12 to 3.32)
+\path[innercard, draw=ugamber!75] (7.29, 1.12) rectangle (12.91, 3.32);
+\node[anchor=west, fill=ugamber!16, rounded corners=2pt, inner xsep=6pt, inner ysep=2.2pt,
+      text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (7.45, 3.02) {Batch \& Governance};
+\node[anchor=east, text=ugslate, font=\sffamily\bfseries\scriptsize] at (12.75, 3.02)
+  {9\,ms Verification};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=5.30cm, align=left]
-  at (7.45, 2.13) {%
-    \textcolor{ugamber}{\textbf{\textbullet}}\ \textbf{18\,KB Triage Model} ($\sim$1\,ms, zero GPU)\\[4.5pt]
-    \textcolor{ugamber}{\textbf{\textbullet}}\ \textbf{Continuity Gate} (3-of-5 signed updates)%
+  at (7.45, 2.67) {%
+    \textcolor{ugamber}{\textbf{\textbullet}}\ \textbf{384-Byte Batch Check} (500 files in 9\,ms)\\[3.5pt]
+    \textcolor{ugamber}{\textbf{\textbullet}}\ \textbf{Time-Step Lock} (stops overnight backdating)\\[3.5pt]
+    \textcolor{ugamber}{\textbf{\textbullet}}\ \textbf{Lottery Auditor} \& 3-of-5 team votes%
   };
 
 % ============================================================================
-% COLUMN 3: AUTHORIZED STAKEHOLDER SLICES (x = 14.35 to 19.80, y = 0.90 to 8.85)
+% COLUMN 3: 3. ALL 5 STAKEHOLDERS - WHO SEES WHAT (x = 14.35 to 19.80, y = 0.90 to 8.85)
 % ============================================================================
 \path[rounded corners=5pt, fill=uglight, draw=ugnavy!60, line width=0.95pt]
   (14.35, 0.90) rectangle (19.80, 8.85);
@@ -143,53 +143,27 @@
   \fill[ugnavy!88!ugteal] (14.35, 7.82) rectangle (19.80, 8.85);
 \end{scope}
 \node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (14.59, 8.48)
-  {Authorized Stakeholder Slices};
+  {3. Who Sees What (5 Roles)};
 \node[anchor=west, text=uglight!85, font=\sffamily\scriptsize] at (14.59, 8.08)
-  {Role-Scoped REST Sync \& EU DPP Export};
+  {Zero App Install \textbar\ Kilobyte Web Links};
 
-% S1: International Buyers (y = 6.14 to 7.60)
-\path[innercard] (14.59, 6.14) rectangle (19.56, 7.60);
-\begin{scope}
-  \clip[rounded corners=3.5pt] (14.59, 6.14) rectangle (19.56, 7.60);
-  \fill[ugteal] (14.59, 6.14) rectangle (14.75, 7.60);
-\end{scope}
-\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (14.90, 7.48)
-  {International Buyers / EU DPP};
-\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=4.45cm, align=left]
-  at (14.90, 7.05) {Active granted cells, Period Seals \& signed JSON EU DPP / PLM export.};
-
-% S2: Third-Party Auditors (y = 4.46 to 5.92)
-\path[innercard] (14.59, 4.46) rectangle (19.56, 5.92);
-\begin{scope}
-  \clip[rounded corners=3.5pt] (14.59, 4.46) rectangle (19.56, 5.92);
-  \fill[ugnavy] (14.59, 4.46) rectangle (14.75, 5.92);
-\end{scope}
-\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (14.90, 5.80)
-  {Auditors (BV, SGS, RSC)};
-\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=4.45cm, align=left]
-  at (14.90, 5.37) {Scoped audit rows, Period Seals, witness signatures \& batch sign-offs.};
-
-% S3: BGMEA Consortium (y = 2.78 to 4.24)
-\path[innercard] (14.59, 2.78) rectangle (19.56, 4.24);
-\begin{scope}
-  \clip[rounded corners=3.5pt] (14.59, 2.78) rectangle (19.56, 4.24);
-  \fill[ugamber] (14.59, 2.78) rectangle (14.75, 4.24);
-\end{scope}
-\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (14.90, 4.12)
-  {BGMEA / BKMEA Consortium};
-\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=4.45cm, align=left]
-  at (14.90, 3.69) {MSP directory, Continuity Gate AI votes \& DPP readiness (zero PII).};
-
-% S4: Gov Regulators (y = 1.12 to 2.56)
-\path[innercard] (14.59, 1.12) rectangle (19.56, 2.56);
-\begin{scope}
-  \clip[rounded corners=3.5pt] (14.59, 1.12) rectangle (19.56, 2.56);
-  \fill[ugslate] (14.59, 1.12) rectangle (14.75, 2.56);
-\end{scope}
-\node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (14.90, 2.44)
-  {Gov. Regulators (DIFE / DoL)};
-\node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=4.45cm, align=left]
-  at (14.90, 2.01) {Block headers, Accumulator \& VDF roots only (\textbf{zero factory PII}).};
+% 5 Stakeholder Cards inside Column 3 (y = 1.12 to 7.62)
+\foreach \ytop/\ybot/\barcol/\rtitle/\rsub in {
+  7.60/6.44/ugnavy/{1. Factory \& HQ Team}/{Plant sees own DB; HQ tracks 4-plant locks},
+  6.28/5.12/ugteal/{2. Foreign Buyers (EU/JP/US)}/{1 approved column (no names) + $<$50\,KB JSON},
+  4.96/3.80/ugteal!80!black/{3. Independent Auditors}/{Lottery-picked; 9\,ms check on 500 receipts},
+  3.64/2.48/ugamber/{4. BGMEA \& Industry}/{3-of-5 team votes \& passport readiness},
+  2.32/1.12/ugslate/{5. Govt. Inspectors (DIFE)}/{Health \& time locks only (HTTP 403 on files)}
+}{
+  \path[innercard] (14.59, \ybot) rectangle (19.56, \ytop);
+  \begin{scope}
+    \clip[rounded corners=3.5pt] (14.59, \ybot) rectangle (19.56, \ytop);
+    \fill[\barcol] (14.59, \ybot) rectangle (14.75, \ytop);
+  \end{scope}
+  \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\scriptsize] at (14.88, \ytop-0.12) {\rtitle};
+  \node[anchor=north west, text=ugslate, font=\sffamily\tiny, text width=4.48cm, align=left]
+    at (14.88, \ytop-0.48) {\rsub};
+}
 
 % ============================================================================
 % INTER-COLUMN CONNECTORS (Corridors: 5.85..7.05 and 13.15..14.35)
@@ -197,32 +171,31 @@
 \draw[arr, ugnavy, line width=1.15pt] (5.85, 6.25) -- (7.05, 6.25);
 \node[fill=white, draw=ugnavy!45, rounded corners=2.5pt, inner xsep=3.5pt, inner ysep=2.5pt,
       text=ugnavy, font=\sffamily\bfseries\tiny, align=center]
-  at (6.45, 6.92) {Hashes,\\Seals \&\\Grants};
+  at (6.45, 6.96) {KB Receipt\\Codes \&\\Counts};
 
-\draw[arr, ugamber!90!black, line width=1.1pt] (7.05, 1.95) -- (5.85, 1.95);
-\node[fill=white, draw=ugamber!65, rounded corners=2.5pt, inner xsep=3.5pt, inner ysep=2.5pt,
-      text=ugamber!80!black, font=\sffamily\bfseries\tiny, align=center]
-  at (6.45, 2.54) {Gated AI\\\& Proofs};
+\draw[arr, ugred!80!black, dashed, line width=1.05pt] (5.85, 2.15) -- (7.05, 2.15);
+\node[fill=white, draw=ugred!55, rounded corners=2.5pt, inner xsep=3.5pt, inner ysep=2.5pt,
+      text=ugred!85!black, font=\sffamily\bfseries\tiny, align=center]
+  at (6.45, 2.82) {0 Names\\0 Salaries\\Sent Out};
 
-% Blockchain -> Stakeholder distribution bus (corridor x = 13.15 to 14.35)
-\draw[ugteal, line width=1.2pt] (13.15, 4.35) -- (13.75, 4.35);
-\draw[ugteal, line width=1.2pt] (13.75, 1.84) -- (13.75, 6.87);
-\draw[arr, ugteal, line width=1.1pt] (13.75, 6.87) -- (14.59, 6.87);
-\draw[arr, ugteal, line width=1.1pt] (13.75, 5.19) -- (14.59, 5.19);
-\draw[arr, ugteal, line width=1.1pt] (13.75, 3.51) -- (14.59, 3.51);
-\draw[arr, ugteal, line width=1.1pt] (13.75, 1.84) -- (14.59, 1.84);
+% Relay -> 5 Stakeholder distribution bus (corridor x = 13.15 to 14.35)
+\draw[ugteal, line width=1.2pt] (13.15, 4.38) -- (13.75, 4.38);
+\draw[ugteal, line width=1.2pt] (13.75, 1.72) -- (13.75, 7.02);
+\foreach \yy in {7.02, 5.70, 4.38, 3.06, 1.72} {
+  \draw[arr, ugteal, line width=1.05pt] (13.75, \yy) -- (14.59, \yy);
+}
 \node[fill=white, draw=ugteal!70, rounded corners=2.5pt, inner xsep=3.5pt, inner ysep=2.5pt,
       text=ugteal!85!black, font=\sffamily\bfseries\tiny, align=center]
-  at (13.75, 7.56) {Scoped\\Slices};
+  at (13.75, 7.62) {Private\\Channels};
 
 % ============================================================================
-% BOTTOM SELECTIVE DISCLOSURE RAIL (y = 0.00 to 0.72)
+% BOTTOM 1-COLUMN BROWSER CHECK RAIL (y = 0.00 to 0.72)
 % ============================================================================
 \draw[ugnavy!75, dashed, line width=1.15pt, -{Stealth[length=2.6mm,width=1.9mm]}]
   (2.925, 0.90) -- (2.925, 0.34) -- (17.075, 0.34) -- (17.075, 0.90);
 \node[fill=white, draw=ugnavy!50, rounded corners=3pt, inner xsep=8pt, inner ysep=3.5pt,
       text=ugnavy, font=\sffamily\scriptsize]
-  at (10.00, 0.34) {\textbf{Selective Off-Chain Disclosure:} Single cell + salt shared directly with Buyer/Auditor \emph{only under active on-chain grant}};
+  at (10.00, 0.34) {\textbf{1-Column Browser Check ($<$1\,KB):} Factory PC sends 1 approved column + Secret Row Code (worker names removed automatically)};
 
 \end{tikzpicture}%
 }%

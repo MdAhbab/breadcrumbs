@@ -1,4 +1,4 @@
-% Figure 3: 4-Month (16-Week) Zero-Disruption Implementation Roadmap for United Group
+% Figure 2: 5-Step PC-to-HQ-to-Cloud Setup & 3-to-6 Month Team Rollout Inside United Group
 % Required packages: tikz, graphicx, xcolor
 % Required TikZ libraries: positioning, shapes.geometric, arrows.meta, calc, fit, backgrounds
 \providecolor{ugnavy}{HTML}{0F2942}%
@@ -19,148 +19,145 @@
   }
 ]
 
-% Canvas: 19.8 cm x 7.75 cm -> scales cleanly to 17.2 cm x 6.73 cm at \textwidth
+% Canvas: 19.8 cm x 7.85 cm -> scales cleanly to 17.2 cm x 6.82 cm at \textwidth
 
 % ============================================================================
-% TOP PHASE-ALIGNED WEEK PILLS (16-Week / 4-Month Accelerated Rollout)
+% TOP PHASE-ALIGNED WEEK PILLS (16-Week Baseline | Flexible 3-6 Month Pace)
 % ============================================================================
-% Phase 1 Weeks: W1-W4 aligned directly above Phase 1 (x = 0.00 to 6.26)
 \path[rounded corners=3pt, fill=ugnavy!7, draw=ugnavy!35, line width=0.6pt]
-  (0.00, 7.15) rectangle (6.26, 7.72);
+  (0.00, 7.22) rectangle (6.26, 7.79);
 \foreach \w/\i in {W1/0, W2/1, W3/2, W4/3} {
   \pgfmathsetmacro{\wx}{0.7825 + \i * 1.565}
   \node[fill=white, draw=ugnavy!40, rounded corners=2pt, inner xsep=5.5pt, inner ysep=1.8pt,
-        text=ugnavy, font=\sffamily\bfseries\scriptsize] at (\wx, 7.435) {\w};
+        text=ugnavy, font=\sffamily\bfseries\scriptsize] at (\wx, 7.505) {\w};
 }
 
-% Phase 2 Weeks: W5-W10 aligned directly above Phase 2 (x = 6.77 to 13.03)
 \path[rounded corners=3pt, fill=ugteal!8, draw=ugteal!45, line width=0.6pt]
-  (6.77, 7.15) rectangle (13.03, 7.72);
+  (6.77, 7.22) rectangle (13.03, 7.79);
 \foreach \w/\i in {W5/0, W6/1, W7/2, W8/3, W9/4, W10/5} {
   \pgfmathsetmacro{\wx}{7.2917 + \i * 1.0433}
   \node[fill=white, draw=ugteal!55, rounded corners=2pt, inner xsep=3.5pt, inner ysep=1.8pt,
-        text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (\wx, 7.435) {\w};
+        text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (\wx, 7.505) {\w};
 }
 
-% Phase 3 Weeks: W11-W16 aligned directly above Phase 3 (x = 13.54 to 19.80)
 \path[rounded corners=3pt, fill=ugamber!10, draw=ugamber!55, line width=0.6pt]
-  (13.54, 7.15) rectangle (19.80, 7.72);
+  (13.54, 7.22) rectangle (19.80, 7.79);
 \foreach \w/\i in {W11/0, W12/1, W13/2, W14/3, W15/4, W16/5} {
   \pgfmathsetmacro{\wx}{14.0617 + \i * 1.0433}
   \node[fill=white, draw=ugamber!65, rounded corners=2pt, inner xsep=3pt, inner ysep=1.8pt,
-        text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (\wx, 7.435) {\w};
+        text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (\wx, 7.505) {\w};
 }
 
 % ============================================================================
-% THREE INTERLOCKING PHASE CHEVRON BANNERS (y = 5.95 to 6.95)
+% THREE INTERLOCKING PHASE CHEVRON BANNERS (y = 6.00 to 7.02)
 % ============================================================================
-% Phase 1 Chevron (x = 0.00 to 6.40)
+% Phase 1 Chevron
 \path[fill=ugnavy]
-  (0.00, 5.95) -- (6.04, 5.95) -- (6.40, 6.45) -- (6.04, 6.95) -- (0.00, 6.95) -- cycle;
-\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (0.28, 6.62)
+  (0.00, 6.00) -- (6.04, 6.00) -- (6.40, 6.51) -- (6.04, 7.02) -- (0.00, 7.02) -- cycle;
+\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (0.26, 6.68)
   {PHASE 1 \textbar\ Weeks 1-4 (Mo 1)};
-\node[anchor=west, text=uglight!88, font=\sffamily\scriptsize] at (0.28, 6.22)
-  {Flagship Shadow Pilot (\textasciitilde\$8,000)};
+\node[anchor=west, text=uglight!88, font=\sffamily\scriptsize] at (0.26, 6.26)
+  {Steps 1 \& 2: 1 Plant PC + 1 HQ PC (\textasciitilde\$8k)};
 
-% Phase 2 Chevron (x = 6.54 to 13.16)
+% Phase 2 Chevron
 \path[fill=ugteal]
-  (6.54, 5.95) -- (12.80, 5.95) -- (13.16, 6.45) -- (12.80, 6.95) -- (6.54, 6.95) -- (6.90, 6.45) -- cycle;
-\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (7.12, 6.62)
+  (6.54, 6.00) -- (12.80, 6.00) -- (13.16, 6.51) -- (12.80, 7.02) -- (6.54, 7.02) -- (6.90, 6.51) -- cycle;
+\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (7.10, 6.68)
   {PHASE 2 \textbar\ Weeks 5-10 (Mo 2-3)};
-\node[anchor=west, text=uglight!92, font=\sffamily\scriptsize] at (7.12, 6.22)
-  {4-Unit Rollout \& Period Sealing};
+\node[anchor=west, text=uglight!92, font=\sffamily\scriptsize] at (7.10, 6.26)
+  {Steps 3 \& 4: Cloud Relay \& 4 Plants};
 
-% Phase 3 Chevron (x = 13.30 to 19.80)
+% Phase 3 Chevron
 \path[fill=ugamber]
-  (13.30, 5.95) -- (19.80, 5.95) -- (19.80, 6.95) -- (13.30, 6.95) -- (13.66, 6.45) -- cycle;
-\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (13.88, 6.62)
-  {PHASE 3 \textbar\ Weeks 11-16 (Mo 4)};
-\node[anchor=west, text=white!95, font=\sffamily\scriptsize] at (13.88, 6.22)
-  {Buyer, Auditor \& BGMEA Live Sync};
+  (13.30, 6.00) -- (19.80, 6.00) -- (19.80, 7.02) -- (13.30, 7.02) -- (13.66, 6.51) -- cycle;
+\node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (13.86, 6.68)
+  {PHASE 3 \textbar\ Weeks 11-16 (Mo 4+)};
+\node[anchor=west, text=white!95, font=\sffamily\scriptsize] at (13.86, 6.26)
+  {Step 5: Buyers, Auditors \& BGMEA Live};
 
 % ============================================================================
-% THREE PHASE DETAIL CARDS (y = 1.18 to 5.72)
+% THREE PHASE DETAIL CARDS (y = 1.18 to 5.76)
 % ============================================================================
 % --- CARD 1 (x = 0.00 to 6.26) ---
-\path[phasecard, draw=ugnavy!55] (0.00, 1.18) rectangle (6.26, 5.72);
-\path[rounded corners=3pt, fill=ugnavy!8] (0.22, 5.04) rectangle (6.04, 5.50);
-\node[text=ugnavy, font=\sffamily\bfseries\scriptsize] at (3.13, 5.27)
-  {Scope: 1 Flagship Unit (LEED RMG / DEPZ)};
+\path[phasecard, draw=ugnavy!55] (0.00, 1.18) rectangle (6.26, 5.76);
+\path[rounded corners=3pt, fill=ugnavy!8] (0.22, 5.08) rectangle (6.04, 5.54);
+\node[text=ugnavy, font=\sffamily\bfseries\scriptsize] at (3.13, 5.31)
+  {1 Pilot Plant PC + 1 Head Office PC};
 
 \node[anchor=north west, text=ugnavy, font=\sffamily\footnotesize, text width=5.65cm, align=left]
-  at (0.26, 4.86) {%
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ Co-design unit \& rules with leadership\\[5.5pt]
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ Deploy LAN Vault VM (4\,vCPU, 8\,GB RAM)\\[5.5pt]
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ Parallel CSV/Excel upload (Bangla/EN UI)\\[5.5pt]
-    \textcolor{ugnavy}{\textbf{\textbullet}}\ Complete 1st Month-End Period Seal%
+  at (0.26, 4.90) {%
+    \textcolor{ugnavy}{\textbf{1.}}\ \textbf{Plant PC:} Local DB stays inside plant\\[4.5pt]
+    \textcolor{ugnavy}{\textbf{2.}}\ \textbf{HQ PC:} Syncs KB receipt codes over web\\[4.5pt]
+    \textcolor{ugnavy}{\textbf{\textbullet}}\ Bangla/EN Excel upload (30-min train)\\[4.5pt]
+    \textcolor{ugnavy}{\textbf{\textbullet}}\ Lock 1st month \& test missing-sheet alert%
   };
 
 \path[rounded corners=3pt, fill=ugnavy!10, draw=ugnavy!45, line width=0.65pt]
   (0.22, 1.38) rectangle (6.04, 1.96);
 \node[text=ugnavy, font=\sffamily\bfseries\scriptsize] at (3.13, 1.67)
-  {Gate 1: Live Sealed Month \textbullet\ 0 Disruption};
+  {Gate 1 (Wk 4): Team \& Management Review};
 
 % --- CARD 2 (x = 6.77 to 13.03) ---
-\path[phasecard, draw=ugteal!70] (6.77, 1.18) rectangle (13.03, 5.72);
-\path[rounded corners=3pt, fill=ugteal!10] (6.99, 5.04) rectangle (12.81, 5.50);
-\node[text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (9.90, 5.27)
-  {Scope: 4 RMG \& Spinning Units (United Group)};
+\path[phasecard, draw=ugteal!70] (6.77, 1.18) rectangle (13.03, 5.76);
+\path[rounded corners=3pt, fill=ugteal!10] (6.99, 5.08) rectangle (12.81, 5.54);
+\node[text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (9.90, 5.31)
+  {24/7 Cloud Relay + 4 United Group Plants};
 
 \node[anchor=north west, text=ugnavy, font=\sffamily\footnotesize, text width=5.65cm, align=left]
-  at (7.03, 4.86) {%
-    \textcolor{ugteal}{\textbf{\textbullet}}\ Expand Vaults to 4 RMG \& spinning units\\[5.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ Enforce live Monthly Seals \& amendments\\[5.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ Enable Assigned Witness signatures\\[5.5pt]
-    \textcolor{ugteal}{\textbf{\textbullet}}\ Activate AES encryption \& TOTP MFA%
+  at (7.03, 4.90) {%
+    \textcolor{ugteal}{\textbf{3.}}\ \textbf{Web Link:} Invite 1 auditor \& pilot buyer\\[4.5pt]
+    \textcolor{ugteal}{\textbf{4.}}\ \textbf{Cloud Relay:} 24/7 receipt sync (0 raw DB)\\[4.5pt]
+    \textcolor{ugteal}{\textbf{\textbullet}}\ Connect 3 more RMG, thread \& yarn PCs\\[4.5pt]
+    \textcolor{ugteal}{\textbf{\textbullet}}\ Turn on 2-step phone login \& daily backup%
   };
 
 \path[rounded corners=3pt, fill=ugteal!12, draw=ugteal!65, line width=0.65pt]
   (6.99, 1.38) rectangle (12.81, 1.96);
 \node[text=ugteal!85!black, font=\sffamily\bfseries\scriptsize] at (9.90, 1.67)
-  {Gate 2: 4 Units Sealed \textbullet\ Audit-Ready};
+  {Gate 2 (Wk 10): 4 Plants Locked on Time};
 
 % --- CARD 3 (x = 13.54 to 19.80) ---
-\path[phasecard, draw=ugamber!80] (13.54, 1.18) rectangle (19.80, 5.72);
-\path[rounded corners=3pt, fill=ugamber!12] (13.76, 5.04) rectangle (19.58, 5.50);
-\node[text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (16.67, 5.27)
-  {Scope: Buyers, Auditors, BGMEA \& DIFE};
+\path[phasecard, draw=ugamber!80] (13.54, 1.18) rectangle (19.80, 5.76);
+\path[rounded corners=3pt, fill=ugamber!12] (13.76, 5.08) rectangle (19.58, 5.54);
+\node[text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (16.67, 5.31)
+  {All 5 Stakeholders \& EU Passports Live};
 
 \node[anchor=north west, text=ugnavy, font=\sffamily\footnotesize, text width=5.65cm, align=left]
-  at (13.80, 4.86) {%
-    \textcolor{ugamber}{\textbf{\textbullet}}\ Onboard EU, Japanese \& US buyer sync\\[5.5pt]
-    \textcolor{ugamber}{\textbf{\textbullet}}\ Connect BV, SGS \& RSC auditor batches\\[5.5pt]
-    \textcolor{ugamber}{\textbf{\textbullet}}\ Export signed EU DPP / PLM passports\\[5.5pt]
-    \textcolor{ugamber}{\textbf{\textbullet}}\ Link BGMEA/DIFE; operate Mo 5-12%
+  at (13.80, 4.90) {%
+    \textcolor{ugamber}{\textbf{5.}}\ \textbf{Full Scale:} EU, JP \& US buyer links\\[4.5pt]
+    \textcolor{ugamber}{\textbf{\textbullet}}\ 9\,ms batch checks for BV, SGS \& RSC\\[4.5pt]
+    \textcolor{ugamber}{\textbf{\textbullet}}\ 1-click $<$50\,KB EU Passport JSON packs\\[4.5pt]
+    \textcolor{ugamber}{\textbf{\textbullet}}\ BGMEA team vote \& Govt health view%
   };
 
 \path[rounded corners=3pt, fill=ugamber!14, draw=ugamber!75, line width=0.65pt]
   (13.76, 1.38) rectangle (19.58, 1.96);
 \node[text=ugamber!80!black, font=\sffamily\bfseries\scriptsize] at (16.67, 1.67)
-  {Gate 3: Live DPP \& Preferred-Supplier Edge};
+  {Gate 3 (Wk 16): Flexible 3-6 Month Handover};
 
 % Connectors between phase cards
 \draw[-{Stealth[length=2.4mm,width=1.7mm]}, ugslate, line width=1.05pt]
-  (6.26, 3.45) -- (6.77, 3.45);
+  (6.26, 3.47) -- (6.77, 3.47);
 \draw[-{Stealth[length=2.4mm,width=1.7mm]}, ugslate, line width=1.05pt]
-  (13.03, 3.45) -- (13.54, 3.45);
+  (13.03, 3.47) -- (13.54, 3.47);
 
 % ============================================================================
-% BOTTOM CONTINUOUS RIBBON: ZERO PRODUCTION DOWNTIME CALLOUT (y = 0.00 to 0.92)
+% BOTTOM CONTINUOUS RIBBON: COLLABORATIVE TEAM GUARDRAILS (y = 0.00 to 0.92)
 % ============================================================================
 \path[rounded corners=4pt, fill=ugnavy!6, draw=ugnavy!35, line width=0.8pt]
   (0.00, 0.00) rectangle (19.80, 0.92);
 \node[anchor=west, fill=ugteal, text=white, rounded corners=3pt,
-      inner xsep=9pt, inner ysep=5pt, font=\sffamily\bfseries\scriptsize]
-  at (0.18, 0.46) {ZERO PRODUCTION DOWNTIME};
+      inner xsep=8pt, inner ysep=5pt, font=\sffamily\bfseries\scriptsize]
+  at (0.18, 0.46) {BUILT AS ONE TEAM};
 
-\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (4.86, 0.46)
-  {\textbf{1.} Co-designed with United leadership};
-\node[text=ugteal, font=\sffamily\bfseries\small] at (10.10, 0.46) {\textbullet};
-\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (10.34, 0.46)
-  {\textbf{2.} Runs beside Excel/ERP (0 line halt)};
-\node[text=ugteal, font=\sffamily\bfseries\small] at (15.86, 0.46) {\textbullet};
-\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (16.10, 0.46)
-  {\textbf{3.} 30-min clerk training};
+\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (3.90, 0.46)
+  {\textbf{1.} Guided by management's field advice};
+\node[text=ugteal, font=\sffamily\bfseries\small] at (9.95, 0.46) {\textbullet};
+\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (10.20, 0.46)
+  {\textbf{2.} Zero line stoppage};
+\node[text=ugteal, font=\sffamily\bfseries\small] at (13.95, 0.46) {\textbullet};
+\node[anchor=west, text=ugnavy, font=\sffamily\footnotesize] at (14.20, 0.46)
+  {\textbf{3.} Works offline if Wi-Fi drops};
 
 \end{tikzpicture}%
 }%

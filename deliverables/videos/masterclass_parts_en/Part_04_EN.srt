@@ -1,0 +1,207 @@
+1
+00:00:00,400 --> 00:00:01,722
+Welcome to Part Four!
+
+2
+00:00:01,792 --> 00:00:03,908
+You do not need a cryptography degree to
+
+3
+00:00:03,938 --> 00:00:06,176
+understand how Breadcrumbs works under the hood.
+
+4
+00:00:06,246 --> 00:00:10,109
+The entire engine is built from five simple, practical math
+
+5
+00:00:10,139 --> 00:00:13,651
+ideas that any twelfth-grade student can picture clearly.
+
+6
+00:00:13,721 --> 00:00:16,519
+Let us walk through all five ideas step by step.
+
+7
+00:00:17,069 --> 00:00:19,566
+First: why do we need a Row Secret Code?
+
+8
+00:00:19,636 --> 00:00:22,746
+Suppose we computed a plain digital
+
+9
+00:00:22,776 --> 00:00:26,909
+fingerprint of the number 21,947 Taka.
+
+10
+00:00:26,979 --> 00:00:29,940
+A clever outsider could test every Taka number from
+
+11
+00:00:29,970 --> 00:00:33,086
+ten thousand to fifty thousand until the code matched!
+
+12
+00:00:33,156 --> 00:00:36,425
+Mixing a unique random secret code into each
+
+13
+00:00:36,455 --> 00:00:39,056
+cell first makes guessing salaries unworkable.
+
+14
+00:00:39,606 --> 00:00:41,443
+Second: how do we prove one column
+
+15
+00:00:41,473 --> 00:00:44,228
+without sending the whole spreadsheet?
+
+16
+00:00:44,298 --> 00:00:46,218
+Think of a sports tournament bracket.
+
+17
+00:00:46,288 --> 00:00:49,073
+Every cell's fingerprint pairs up with its neighbor,
+
+18
+00:00:49,103 --> 00:00:53,378
+layer by layer, until one single master code sits at the very top.
+
+19
+00:00:53,448 --> 00:00:55,749
+To prove Net Pay, we send just that
+
+20
+00:00:55,779 --> 00:00:58,120
+column plus tiny bracket partner codes.
+
+21
+00:00:58,670 --> 00:01:02,483
+Third is our 18-kilobyte quick statistical checker.
+
+22
+00:01:02,553 --> 00:01:07,289
+Unlike giant cloud AI systems that need costly graphics cards,
+
+23
+00:01:07,319 --> 00:01:11,806
+this tiny helper holds just 3,796 math weights and screens
+
+24
+00:01:11,836 --> 00:01:16,026
+a sheet in about one millisecond on an ordinary office CPU.
+
+25
+00:01:16,096 --> 00:01:19,561
+At a five percent false-alarm rate, it reaches 84.7
+
+26
+00:01:19,591 --> 00:01:24,028
+percent balanced accuracy to help clerks spot typos early.
+
+27
+00:01:24,578 --> 00:01:27,670
+When we teach that statistical helper a new register type,
+
+28
+00:01:27,700 --> 00:01:30,037
+how do we stop it from forgetting older checks?
+
+29
+00:01:30,107 --> 00:01:32,312
+Every proposed update must pass our
+
+30
+00:01:32,342 --> 00:01:35,365
+three-of-five Continuity Gate shown here.
+
+31
+00:01:35,435 --> 00:01:39,080
+In this test, Update Four improved chemical checks yet
+
+32
+00:01:39,110 --> 00:01:42,578
+dropped 35.9 percent on wage checks, exceeding the five
+
+33
+00:01:42,608 --> 00:01:46,556
+percent limit, so the network automatically refused it.
+
+34
+00:01:47,106 --> 00:01:49,274
+Fourth is our Batch Receipt Compressor.
+
+35
+00:01:49,344 --> 00:01:53,128
+Over a full year across four plants, buyers might
+
+36
+00:01:53,158 --> 00:01:55,645
+verify five hundred sealed registers at once.
+
+37
+00:01:55,715 --> 00:01:59,129
+Instead of checking five hundred separate codes
+
+38
+00:01:59,159 --> 00:02:02,907
+totaling sixteen thousand bytes, our batch compressor
+
+39
+00:02:02,937 --> 00:02:06,067
+folds all five hundred proofs into one tiny
+
+40
+00:02:06,097 --> 00:02:09,225
+384-byte number that verifies in 9.05 milliseconds.
+
+41
+00:02:09,775 --> 00:02:13,607
+Fifth is our Sequential Time-Step Lock on the Tamper Check screen.
+
+42
+00:02:13,677 --> 00:02:17,047
+What stops someone from sitting down the night before an audit
+
+43
+00:02:17,077 --> 00:02:20,561
+and generating twelve months of backdated blocks in one second?
+
+44
+00:02:20,631 --> 00:02:23,894
+Each epoch attaches a sequential math puzzle that
+
+45
+00:02:23,924 --> 00:02:27,515
+must run step by step for several seconds yet verifies
+
+46
+00:02:27,545 --> 00:02:31,080
+in two milliseconds, exposing rushed backdating.
+
+47
+00:02:31,630 --> 00:02:35,254
+One more safeguard ties it all together: how an external
+
+48
+00:02:35,284 --> 00:02:38,632
+witness is chosen for high-stakes payroll and safety logs.
+
+49
+00:02:38,702 --> 00:02:42,470
+Rather than letting any plant hand-pick a friendly reviewer,
+
+50
+00:02:42,500 --> 00:02:45,981
+network members combine sealed random numbers like
+
+51
+00:02:46,011 --> 00:02:48,402
+a fair lottery to assign an accredited auditor.
+
+52
+00:02:48,472 --> 00:02:52,453
+Next in Part Five, we see how database sync stays tiny.

@@ -1,4 +1,4 @@
-% Figure 1: Why Standard Audits Miss Withheld Records vs. Breadcrumbs Period Seal
+% Figure 1: Why Normal Audits Miss Hidden Sheets vs. Breadcrumbs Month-End File-Count Lock
 % Required packages: tikz, graphicx, xcolor
 % Required TikZ libraries: positioning, shapes.geometric, arrows.meta, calc, fit, backgrounds
 \providecolor{ugnavy}{HTML}{0F2942}%
@@ -33,7 +33,7 @@
 % Canvas: 19.6 cm x 8.05 cm -> scales cleanly to 17.2 cm x 7.06 cm at \textwidth
 
 % ============================================================================
-% LEFT COLUMN: Factory Monthly Output (x = 0.00 to 4.65, y = 0.00 to 8.05)
+% LEFT COLUMN: Our Factory PC (x = 0.00 to 4.65, y = 0.00 to 8.05)
 % ============================================================================
 \path[rounded corners=5pt, fill=uglight, draw=ugnavy!60, line width=0.95pt]
   (0.00, 0.00) rectangle (4.65, 8.05);
@@ -43,84 +43,83 @@
   \fill[ugnavy] (0.00, 6.95) rectangle (4.65, 8.05);
 \end{scope}
 \node[anchor=west, text=white, font=\sffamily\bfseries\normalsize] at (0.24, 7.64)
-  {Factory Monthly Output};
+  {Our Factory PC};
 \node[anchor=west, text=uglight!85, font=\sffamily\scriptsize] at (0.24, 7.22)
-  {Example Monthly Batch (5 Registers)};
+  {March Example (5 Monthly Sheets)};
 
-% Five stacked factory registers (x = 0.24 to 4.41)
+% Five stacked factory sheets (x = 0.24 to 4.41)
 % R1
 \path[reg] (0.24, 6.00) rectangle (4.41, 6.72);
 \fill[ugnavy, rounded corners=2pt] (0.36, 6.13) rectangle (0.94, 6.59);
-\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 6.36) {R1};
-\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 6.48) {Wage Register};
+\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 6.36) {S1};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 6.48) {Monthly Salary Sheet};
 \node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 6.18) {Sewing Lines A-C};
 
 % R2
 \path[reg] (0.24, 5.10) rectangle (4.41, 5.82);
 \fill[ugnavy, rounded corners=2pt] (0.36, 5.23) rectangle (0.94, 5.69);
-\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 5.46) {R2};
-\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 5.58) {Overtime Register};
+\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 5.46) {S2};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 5.58) {Day Overtime Sheet};
 \node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 5.28) {Finishing \& Packing};
 
 % R3
 \path[reg] (0.24, 4.20) rectangle (4.41, 4.92);
 \fill[ugnavy, rounded corners=2pt] (0.36, 4.33) rectangle (0.94, 4.79);
-\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 4.56) {R3};
-\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 4.68) {Fire \& RSC Safety};
-\node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 4.38) {Monthly Inspection};
+\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 4.56) {S3};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 4.68) {Fire \& Safety Check};
+\node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 4.38) {Monthly Floor Walk};
 
 % R4
 \path[reg] (0.24, 3.30) rectangle (4.41, 4.02);
 \fill[ugnavy, rounded corners=2pt] (0.36, 3.43) rectangle (0.94, 3.89);
-\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 3.66) {R4};
-\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 3.78) {ZDHC Chemical Log};
-\node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 3.48) {ETP \& Dye Inventory};
+\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 3.66) {S4};
+\node[anchor=west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (1.06, 3.78) {Solar \& Chemical Log};
+\node[anchor=west, text=ugslate, font=\sffamily\scriptsize] at (1.06, 3.48) {Power, Steam \& ETP};
 
-% R5 (Highlighted: Withheld)
+% R5 (Highlighted: Hidden)
 \path[rounded corners=3pt, fill=ugred!8, draw=ugred, line width=1.0pt]
   (0.24, 2.24) rectangle (4.41, 3.08);
 \fill[ugred, rounded corners=2pt] (0.36, 2.43) rectangle (0.94, 2.89);
-\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 2.66) {R5};
-\node[anchor=west, text=ugred, font=\sffamily\bfseries\footnotesize] at (1.06, 2.81) {Night-Shift Wages};
+\node[text=white, font=\sffamily\bfseries\scriptsize] at (0.65, 2.66) {S5};
+\node[anchor=west, text=ugred, font=\sffamily\bfseries\footnotesize] at (1.06, 2.81) {Night Overtime Sheet};
 \node[anchor=west, fill=ugred, text=white, rounded corners=1.5pt, inner xsep=4pt, inner ysep=1.5pt,
-      font=\sffamily\bfseries\tiny] at (1.06, 2.46) {WITHHELD};
-\node[anchor=west, text=ugred!85!black, font=\sffamily\scriptsize] at (2.42, 2.46) {from buyer};
+      font=\sffamily\bfseries\tiny] at (1.06, 2.46) {HIDDEN};
+\node[anchor=west, text=ugred!85!black, font=\sffamily\scriptsize] at (2.22, 2.46) {not emailed};
 
 % Bottom privacy note inside left card
 \path[rounded corners=3pt, fill=ugnavy!7, draw=ugnavy!28, line width=0.6pt]
   (0.24, 0.24) rectangle (4.41, 1.92);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (0.40, 1.78)
-  {Factory Privacy Boundary};
+  {Local PC Privacy Rule};
 \node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=3.85cm, align=left]
-  at (0.40, 1.32) {All 5 raw files remain encrypted inside United Group's local LAN vault.};
+  at (0.40, 1.32) {All 5 Excel files \& worker names stay locked inside our Factory PC.};
 
 % ============================================================================
-% TOP LANE: Standard Audit / Basic File Hashing (x = 6.15 to 19.60, y = 4.25 to 8.05)
+% TOP LANE: Normal Audit or Basic File Check (x = 6.15 to 19.60, y = 4.25 to 8.05)
 % ============================================================================
 \path[rounded corners=5pt, fill=ugred!3, draw=ugred!50, line width=0.9pt]
   (6.15, 4.25) rectangle (19.60, 8.05);
 
-% Auto-sized Lane A header ribbon
 \node[anchor=west, fill=ugred, text=white, rounded corners=2.5pt,
       inner xsep=8pt, inner ysep=3.5pt, font=\sffamily\bfseries\scriptsize]
-  at (6.40, 7.62) {A. STANDARD AUDIT / BASIC FILE HASHING};
-\node[anchor=east, text=ugred!85!black, font=\sffamily\scriptsize\itshape] at (19.34, 7.62)
-  {Checks submitted files only; blind to omitted registers};
+  at (6.40, 7.62) {A. NORMAL AUDIT OR BASIC FILE CHECK};
+\node[anchor=east, text=ugred!85!black, font=\sffamily\scriptsize] at (19.34, 7.62)
+  {Checks only the files shown; cannot see a hidden 5th sheet};
 
 % Step A1 (x = 6.40 to 10.42, y = 4.52 to 7.15)
 \path[stepcard] (6.40, 4.52) rectangle (10.42, 7.15);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (6.58, 7.00)
-  {1. Selective Submission};
-\foreach \lbl/\xx in {R1/6.62, R2/7.54, R3/8.46, R4/9.38} {
+  {1. Only 4 Sheets Sent};
+\foreach \lbl/\xx in {S1/6.62, S2/7.54, S3/8.46, S4/9.38} {
   \fill[ugnavy!10, draw=ugnavy!45, rounded corners=2pt, line width=0.55pt]
     (\xx, 6.02) rectangle (\xx+0.78, 6.50);
   \node[text=ugnavy, font=\sffamily\bfseries\scriptsize] at (\xx+0.39, 6.26) {\lbl};
 }
 \path[rounded corners=2.5pt, fill=ugred!6, draw=ugred!75, dashed, line width=0.75pt]
   (6.62, 5.40) rectangle (10.16, 5.84);
-\node[text=ugred, font=\sffamily\bfseries\scriptsize] at (8.39, 5.62) {R5 omitted (never shown)};
+\node[text=ugred, font=\sffamily\bfseries\scriptsize] at (8.39, 5.62) {S5 left out (never shown)};
 \node[anchor=south west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
-  at (6.58, 4.62) {Only 4 of 5 registers are sent to the buyer or auditor.};
+  at (6.58, 4.62) {Only 4 clean sheets are shown to the buyer or auditor.};
 
 % Arrow A1 -> A2
 \draw[arr, ugslate] (10.42, 5.84) -- (10.90, 5.84);
@@ -128,15 +127,15 @@
 % Step A2 (x = 10.90 to 14.92, y = 4.52 to 7.15)
 \path[stepcard] (10.90, 4.52) rectangle (14.92, 7.15);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (11.08, 7.00)
-  {2. Verify Submitted Files};
+  {2. Check Shown Sheets};
 \node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
   at (11.08, 6.52) {%
-    \textcolor{ugteal}{\textbf{+}}\; R1-R4 hashes verify cleanly\\[3.5pt]
-    \textcolor{ugteal}{\textbf{+}}\; Row totals match cleanly\\[3.5pt]
-    \textcolor{ugred}{\textbf{-}}\; No check on total count%
+    \textcolor{ugteal}{\textbf{+}}\; S1-S4 numbers look clean\\[3.5pt]
+    \textcolor{ugteal}{\textbf{+}}\; Row totals add up right\\[3.5pt]
+    \textcolor{ugred}{\textbf{-}}\; No record of total count%
   };
 \node[anchor=south west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
-  at (11.08, 4.62) {Standard hashing cannot detect withheld files.};
+  at (11.08, 4.62) {Single-file checks cannot tell a 5th sheet existed.};
 
 % Arrow A2 -> A3
 \draw[arr, ugred] (14.92, 5.84) -- (15.40, 5.84);
@@ -152,34 +151,33 @@
 \node[text=white, font=\sffamily\bfseries\normalsize] at (16.06, 6.62) {!};
 \node[anchor=west, text=ugred, font=\sffamily\bfseries\normalsize] at (16.46, 6.62) {FALSE PASS};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=3.35cm, align=left]
-  at (15.78, 6.10) {Audit declares \textbf{``4 of 4 Valid''}. The omitted 5th register passes unflagged.};
+  at (15.78, 6.10) {Buyer sees \textbf{``4 of 4 Valid''}. Hidden sheets go unseen, so buyers repeat audits all year.};
 
 % ============================================================================
-% BOTTOM LANE: Breadcrumbs Monthly Period Seal (x = 6.15 to 19.60, y = 0.00 to 3.80)
+% BOTTOM LANE: Breadcrumbs Month-End File-Count Lock (x = 6.15 to 19.60, y = 0.00 to 3.80)
 % ============================================================================
 \path[rounded corners=5pt, fill=ugteal!5, draw=ugteal!75, line width=0.95pt]
   (6.15, 0.00) rectangle (19.60, 3.80);
 
-% Auto-sized Lane B header ribbon
 \node[anchor=west, fill=ugteal, text=white, rounded corners=2.5pt,
       inner xsep=8pt, inner ysep=3.5pt, font=\sffamily\bfseries\scriptsize]
-  at (6.40, 3.37) {B. BREADCRUMBS MONTHLY PERIOD SEAL};
-\node[anchor=east, text=ugteal!85!black, font=\sffamily\scriptsize\itshape] at (19.34, 3.37)
-  {Completeness verification while keeping raw files local};
+  at (6.40, 3.37) {B. BREADCRUMBS MONTH-END FILE-COUNT LOCK};
+\node[anchor=east, text=ugteal!85!black, font=\sffamily\scriptsize] at (19.34, 3.37)
+  {Catches any missing sheet while keeping all Excel files on our PC};
 
 % Step B1 (x = 6.40 to 10.42, y = 0.27 to 2.90)
 \path[stepcard, draw=ugteal!65] (6.40, 0.27) rectangle (10.42, 2.90);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (6.58, 2.75)
-  {1. Month-End Seal Locked};
+  {1. Month-End Count Locked};
 \path[rounded corners=2.5pt, fill=ugnavy] (6.60, 1.16) rectangle (10.22, 2.30);
 \node[anchor=west, text=ugamber!85!white, font=\sffamily\bfseries\footnotesize] at (6.78, 2.02)
-  {Sealed Count = 5};
+  {Locked Count = 5};
 \node[anchor=west, text=white, font=\ttfamily\scriptsize] at (6.78, 1.65)
-  {Seal Root: 0x7f4a...c91e};
+  {Receipt: 0x7f4a...c91e};
 \node[anchor=west, text=uglight!80, font=\sffamily\scriptsize] at (6.78, 1.33)
-  {Locks R1-R5 fingerprints};
+  {Locks S1-S5 receipt codes};
 \node[anchor=south west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
-  at (6.58, 0.36) {Only hashes \& count anchor on-chain; raw wages stay local.};
+  at (6.58, 0.36) {Only tiny receipt codes \& count sync out; salaries stay local.};
 
 % Arrow B1 -> B2
 \draw[arr, ugteal] (10.42, 1.58) -- (10.90, 1.58);
@@ -187,15 +185,15 @@
 % Step B2 (x = 10.90 to 14.92, y = 0.27 to 2.90)
 \path[stepcard, draw=ugteal!65] (10.90, 0.27) rectangle (14.92, 2.90);
 \node[anchor=north west, text=ugnavy, font=\sffamily\bfseries\footnotesize] at (11.08, 2.75)
-  {2. Completeness Check};
+  {2. Missing-Sheet Check};
 \node[anchor=north west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
-  at (11.08, 2.28) {Presented: \textbf{4} proofs (R1-R4)\\Sealed on-chain: \textbf{5} registers};
+  at (11.08, 2.28) {Shown to buyer: \textbf{4} receipts\\Locked for March: \textbf{5} sheets};
 \path[rounded corners=2.5pt, fill=ugamber!16, draw=ugamber, line width=0.8pt]
   (11.10, 1.06) rectangle (14.72, 1.56);
 \node[text=ugamber!80!black, font=\sffamily\bfseries\footnotesize] at (12.91, 1.31)
-  {$4 \neq 5$\;\textbar\;Seal Root Fails};
+  {$4 \neq 5$\;\textbar\;Count Mismatch};
 \node[anchor=south west, text=ugslate, font=\sffamily\scriptsize, text width=3.65cm, align=left]
-  at (11.08, 0.36) {Selective disclosure keeps private payroll rows hidden.};
+  at (11.08, 0.36) {1-column browser check keeps worker names hidden.};
 
 % Arrow B2 -> B3
 \draw[arr, ugteal] (14.92, 1.58) -- (15.40, 1.58);
@@ -211,22 +209,22 @@
 \draw[white, line width=1.5pt, line cap=round, line join=round]
   (15.93, 2.37) -- (16.03, 2.26) -- (16.20, 2.48);
 \node[anchor=west, text=ugteal!85!black, font=\sffamily\bfseries\normalsize] at (16.46, 2.37)
-  {GAP FLAGGED};
+  {GAP CAUGHT};
 \node[anchor=north west, text=ugnavy, font=\sffamily\scriptsize, text width=3.35cm, align=left]
-  at (15.78, 1.85) {Missing 5th register flagged in \textbf{$<$10\,ms}. Any late edit requires a logged \textbf{Amendment}.};
+  at (15.78, 1.85) {Missing 5th sheet caught in \textbf{$<$10\,ms}. Late bills use a logged \textbf{Version 2} update.};
 
 % ============================================================================
-% CONNECTORS: Left Factory Output -> Lanes A and B (corridor x = 4.65 to 6.15)
+% CONNECTORS: Left Factory PC -> Lanes A and B (corridor x = 4.65 to 6.15)
 % ============================================================================
 \draw[arr, ugred, line width=1.2pt] (4.65, 5.84) -- (6.15, 5.84);
 \node[fill=white, draw=ugred!60, rounded corners=2.5pt, inner xsep=4pt, inner ysep=2.5pt,
       text=ugred, font=\sffamily\bfseries\scriptsize, align=center]
-  at (5.40, 6.46) {4 shown\\(R5 hidden)};
+  at (5.40, 6.46) {4 shown\\(S5 hidden)};
 
 \draw[arr, ugteal, line width=1.2pt] (4.65, 1.58) -- (6.15, 1.58);
 \node[fill=white, draw=ugteal!75, rounded corners=2.5pt, inner xsep=4pt, inner ysep=2.5pt,
       text=ugteal!85!black, font=\sffamily\bfseries\scriptsize, align=center]
-  at (5.40, 2.20) {All 5 sealed\\at month-end};
+  at (5.40, 2.20) {All 5 locked\\at month-end};
 
 \end{tikzpicture}%
 }%

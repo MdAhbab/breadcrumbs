@@ -1,0 +1,219 @@
+1
+00:00:00,400 --> 00:00:01,618
+Welcome to Part Five!
+
+2
+00:00:01,688 --> 00:00:05,180
+A common engineering question is: if four factories generate
+
+3
+00:00:05,210 --> 00:00:09,466
+thousands of payroll, safety, and meter rows every month, do we
+
+4
+00:00:09,496 --> 00:00:13,183
+have to sync gigabytes of database files over factory internet?
+
+5
+00:00:13,253 --> 00:00:14,069
+Not at all!
+
+6
+00:00:14,139 --> 00:00:16,855
+Breadcrumbs keeps heavy spreadsheets local
+
+7
+00:00:16,885 --> 00:00:19,600
+and transfers only tiny kilobyte receipts.
+
+8
+00:00:20,150 --> 00:00:23,907
+Breadcrumbs splits storage cleanly into two planes.
+
+9
+00:00:23,977 --> 00:00:27,084
+Plane One is our Local Factory Vault running
+
+10
+00:00:27,114 --> 00:00:29,974
+on SQLite or PostgreSQL right inside the plant,
+
+11
+00:00:30,004 --> 00:00:34,915
+holding gigabytes of full CSV sheets, worker IDs, and salaries.
+
+12
+00:00:34,985 --> 00:00:37,544
+Plane Two is the Shared Receipt Log,
+
+13
+00:00:37,574 --> 00:00:41,004
+where each published register takes just 537 bytes,
+
+14
+00:00:41,034 --> 00:00:43,887
+so a thousand files fit in half a megabyte.
+
+15
+00:00:44,437 --> 00:00:47,231
+Just as important, competing international
+
+16
+00:00:47,261 --> 00:00:49,180
+brands never share the same data lane.
+
+17
+00:00:49,250 --> 00:00:52,390
+European Buyer A and US Buyer B connect through
+
+18
+00:00:52,420 --> 00:00:56,294
+separate private channels, so Buyer B never sees
+
+19
+00:00:56,324 --> 00:00:58,841
+how many batches or seals we run for Buyer A.
+
+20
+00:00:58,911 --> 00:01:02,801
+Meanwhile, an internal United Group channel links yarn lots
+
+21
+00:01:02,831 --> 00:01:06,198
+from Comilla and Rotospin straight into our garment lines.
+
+22
+00:01:06,748 --> 00:01:10,515
+Look at the actual byte sizes crossing the internet.
+
+23
+00:01:10,585 --> 00:01:13,828
+Our batch compressor state is 384 bytes.
+
+24
+00:01:13,898 --> 00:01:17,384
+One ledger receipt is 537 bytes.
+
+25
+00:01:17,454 --> 00:01:20,852
+A single-column buyer proof is under one kilobyte,
+
+26
+00:01:20,882 --> 00:01:25,042
+and a complete signed monthly Proof Pack is under fifty kilobytes!
+
+27
+00:01:25,112 --> 00:01:28,146
+Across a whole day, one factory uses less
+
+28
+00:01:28,176 --> 00:01:30,406
+bandwidth than sending a few phone photos.
+
+29
+00:01:30,956 --> 00:01:34,270
+How do Head Office, buyers, and auditors stay
+
+30
+00:01:34,300 --> 00:01:37,551
+updated without re-downloading last month's records?
+
+31
+00:01:37,621 --> 00:01:39,620
+Through Cursor Delta Sync,
+
+32
+00:01:39,650 --> 00:01:42,017
+which works just like a bookmark in a book.
+
+33
+00:01:42,087 --> 00:01:45,681
+If Head Office already synced up to entry 1,020,
+
+34
+00:01:45,711 --> 00:01:49,420
+its next check asks only for entries after 1,020,
+
+35
+00:01:49,450 --> 00:01:53,118
+pulling a few kilobytes of fresh updates in milliseconds.
+
+36
+00:01:53,668 --> 00:01:57,130
+On the Transaction History screen, any authorized member
+
+37
+00:01:57,160 --> 00:02:00,522
+can inspect the visual strip of chained receipt blocks.
+
+38
+00:02:00,592 --> 00:02:03,378
+In the top-right corner, the browser re-checks every
+
+39
+00:02:03,408 --> 00:02:06,821
+block link on the spot to confirm nothing was altered.
+
+40
+00:02:06,891 --> 00:02:11,320
+Clicking Entry 1,054 shows the exact timestamp, channel,
+
+41
+00:02:11,350 --> 00:02:15,620
+and dual sign-off from both the factory and the independent auditor.
+
+42
+00:02:16,170 --> 00:02:19,555
+This two-plane design also solves a huge legal
+
+43
+00:02:19,585 --> 00:02:21,660
+puzzle under Bangladesh's 2026 Personal Data
+
+44
+00:02:21,690 --> 00:02:25,156
+Protection Ordinance and European privacy rules.
+
+45
+00:02:25,226 --> 00:02:27,979
+Both laws require keeping personal data
+
+46
+00:02:28,009 --> 00:02:30,836
+protected and erasable upon lawful request.
+
+47
+00:02:30,906 --> 00:02:34,785
+Because raw rows live only in our local Bangladesh vault,
+
+48
+00:02:34,815 --> 00:02:38,715
+deleting a worker's local row secret erases personal
+
+49
+00:02:38,745 --> 00:02:42,383
+access cleanly while preserving historical monthly seals.
+
+50
+00:02:42,933 --> 00:02:45,507
+So the whole journey stays remarkably light:
+
+51
+00:02:45,537 --> 00:02:49,341
+save the CSV locally, post a 537-byte receipt,
+
+52
+00:02:49,371 --> 00:02:53,175
+approve one column when asked, and let the buyer
+
+53
+00:02:53,205 --> 00:02:56,180
+verify a sub-kilobyte proof in under ten milliseconds.
+
+54
+00:02:56,250 --> 00:02:58,952
+Next in Part Six, we map out the complete
+
+55
+00:02:58,982 --> 00:03:01,583
+A-to-Z deployment guide for an IT engineer.

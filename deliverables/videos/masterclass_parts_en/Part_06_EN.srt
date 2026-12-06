@@ -1,0 +1,203 @@
+1
+00:00:00,400 --> 00:00:02,046
+Welcome to Part Six!
+
+2
+00:00:02,116 --> 00:00:04,966
+Suppose a fresh computer science graduate on
+
+3
+00:00:04,996 --> 00:00:07,796
+our United Group IT team sits down on Monday
+
+4
+00:00:07,826 --> 00:00:09,946
+morning to deploy Breadcrumbs from scratch.
+
+5
+00:00:10,016 --> 00:00:13,466
+Where do we install the first container, how does Head Office
+
+6
+00:00:13,496 --> 00:00:16,548
+connect, and how do outside buyers reach proofs safely?
+
+7
+00:00:16,618 --> 00:00:19,150
+Here is the complete A-to-Z roadmap.
+
+8
+00:00:19,700 --> 00:00:22,920
+Stage One starts inside a single pilot factory,
+
+9
+00:00:22,950 --> 00:00:25,488
+such as Gunze United at Savar DEPZ.
+
+10
+00:00:25,558 --> 00:00:28,969
+Our engineer takes a modest Linux mini-server or existing
+
+11
+00:00:28,999 --> 00:00:34,434
+virtual machine with four CPU cores, eight gigabytes of RAM,
+
+12
+00:00:34,464 --> 00:00:37,369
+and mirrored SSDs drawing under 65 watts on UPS.
+
+13
+00:00:37,439 --> 00:00:39,489
+One Docker Compose command launches
+
+14
+00:00:39,519 --> 00:00:42,130
+the local vault over factory LAN.
+
+15
+00:00:42,680 --> 00:00:46,452
+Stage Two connects that factory computer to one computer at
+
+16
+00:00:46,482 --> 00:00:51,026
+United Group Head Office in Dhaka over ordinary broadband internet.
+
+17
+00:00:51,096 --> 00:00:55,019
+We never open risky incoming ports on the factory firewall.
+
+18
+00:00:55,089 --> 00:00:58,131
+Instead, the plant server makes an outbound
+
+19
+00:00:58,161 --> 00:01:01,444
+encrypted TLS 1.3 connection to push 537-byte
+
+20
+00:01:01,474 --> 00:01:05,639
+receipts so Head Office tracks monthly seals live.
+
+21
+00:01:06,189 --> 00:01:10,851
+Stage Three hardens security before real payroll touches the box.
+
+22
+00:01:10,921 --> 00:01:14,310
+First, we turn on local database encryption at rest.
+
+23
+00:01:14,380 --> 00:01:18,363
+Second, every clerk and manager gets an individual
+
+24
+00:01:18,393 --> 00:01:20,948
+login with a six-digit phone authenticator code.
+
+25
+00:01:21,018 --> 00:01:26,154
+Third, closing a month requires joint HR and Plant GM approval.
+
+26
+00:01:26,224 --> 00:01:30,815
+Fourth, an automated nightly script saves encrypted offsite backups.
+
+27
+00:01:31,365 --> 00:01:35,655
+Stage Four solves time zones and internet blinks by adding a
+
+28
+00:01:35,685 --> 00:01:40,181
+lightweight 24/7 Cloud Relay across two availability zones.
+
+29
+00:01:40,251 --> 00:01:43,991
+Foreign buyers never connect straight into our factory LAN.
+
+30
+00:01:44,061 --> 00:01:47,823
+Instead, our plant pushes approved sub-kilobyte proofs
+
+31
+00:01:47,853 --> 00:01:51,656
+up to the cloud relay, so a buyer in London or Tokyo
+
+32
+00:01:51,686 --> 00:01:55,158
+verifies records anytime even during a local fiber outage.
+
+33
+00:01:55,708 --> 00:01:59,402
+Stage Five connects external parties through that
+
+34
+00:01:59,432 --> 00:02:02,326
+cloud relay with zero client software to install.
+
+35
+00:02:02,396 --> 00:02:06,864
+Buyers open verification links or download signed JSON packs.
+
+36
+00:02:06,934 --> 00:02:09,345
+Accredited auditors run one-click batch
+
+37
+00:02:09,375 --> 00:02:12,483
+checks and attach digital sign-offs.
+
+38
+00:02:12,553 --> 00:02:16,130
+BGMEA peers cast three-of-five governance votes,
+
+39
+00:02:16,160 --> 00:02:20,057
+while DIFE and BEPZA observers monitor aggregate chain health.
+
+40
+00:02:20,607 --> 00:02:24,298
+Finally, Stage Six scales that exact recipe across all four
+
+41
+00:02:24,328 --> 00:02:27,076
+United Group units: cloning the Docker node to our LEED
+
+42
+00:02:27,106 --> 00:02:31,680
+Platinum garment plant, Comilla Spinning, and United Rotospin.
+
+43
+00:02:31,750 --> 00:02:35,666
+And because our Python engine uses byte-identical SHA-256
+
+44
+00:02:35,696 --> 00:02:39,958
+fingerprints as our included Hyperledger Fabric contracts,
+
+45
+00:02:39,988 --> 00:02:44,597
+upgrading to multi-company peer servers requires zero API rewrites.
+
+46
+00:02:45,147 --> 00:02:49,642
+To recap the hardware sheet for our IT team: four CPU cores,
+
+47
+00:02:49,672 --> 00:02:53,281
+eight gigabytes of RAM, a 100-gigabyte mirrored
+
+48
+00:02:53,311 --> 00:02:57,690
+SSD per plant, a 99.9 percent two-zone cloud relay,
+
+49
+00:02:57,720 --> 00:03:01,311
+and 294 automated tests passing right out of the box.
+
+50
+00:03:01,381 --> 00:03:04,124
+Next in Part Seven, we walk through our
+
+51
+00:03:04,154 --> 00:03:06,797
+ten-page proposal and every primary source.

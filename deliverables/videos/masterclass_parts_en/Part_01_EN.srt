@@ -1,0 +1,211 @@
+1
+00:00:00,400 --> 00:00:03,083
+Welcome to our ten-part team walkthrough
+
+2
+00:00:03,113 --> 00:00:04,763
+of Breadcrumbs inside United Group.
+
+3
+00:00:04,833 --> 00:00:09,273
+Across our garment lines, thread plant, and spinning mills,
+
+4
+00:00:09,303 --> 00:00:13,136
+our people already run clean, certified operations every day.
+
+5
+00:00:13,206 --> 00:00:14,883
+Yet every export shipment still gets
+
+6
+00:00:14,913 --> 00:00:17,833
+bogged down by repeat spreadsheet audits.
+
+7
+00:00:17,903 --> 00:00:20,782
+Here is how we solve that problem together in plain English.
+
+8
+00:00:21,332 --> 00:00:25,550
+Bangladesh ships about 38.7 billion dollars in garments a
+
+9
+00:00:25,580 --> 00:00:29,858
+year and leads the world with over 300 LEED green factories.
+
+10
+00:00:29,928 --> 00:00:33,004
+Even so, a single export plant faces five
+
+11
+00:00:33,034 --> 00:00:35,823
+to twelve overlapping audits every year,
+
+12
+00:00:35,853 --> 00:00:40,186
+costing 15,000 to 50,000 dollars in fees and staff hours.
+
+13
+00:00:40,256 --> 00:00:41,302
+Why does that happen?
+
+14
+00:00:41,372 --> 00:00:44,944
+Because a wall plaque cannot prove last month's daily logs.
+
+15
+00:00:45,494 --> 00:00:48,285
+Think about what happens when we email an
+
+16
+00:00:48,315 --> 00:00:50,919
+Excel sheet or PDF binder to a foreign buyer.
+
+17
+00:00:50,989 --> 00:00:54,436
+Anyone can edit a spreadsheet cell in two seconds,
+
+18
+00:00:54,466 --> 00:00:59,353
+and emailing full tables risks exposing worker IDs or unit prices.
+
+19
+00:00:59,423 --> 00:01:03,621
+With Breadcrumbs, our spreadsheets stay home while buyers
+
+20
+00:01:03,651 --> 00:01:06,477
+check tamper-evident math receipts in milliseconds.
+
+21
+00:01:07,027 --> 00:01:09,204
+Now picture a bigger blind spot that
+
+22
+00:01:09,234 --> 00:01:11,471
+basic file checkers miss completely.
+
+23
+00:01:11,541 --> 00:01:15,234
+Suppose a plant creates five overtime sheets in March,
+
+24
+00:01:15,264 --> 00:01:19,663
+shares four clean ones, and quietly holds back sheet number five.
+
+25
+00:01:19,733 --> 00:01:23,789
+Checking those four files one by one passes every test!
+
+26
+00:01:23,859 --> 00:01:26,970
+Our Month-End Lock records the total count of five,
+
+27
+00:01:27,000 --> 00:01:29,776
+so showing four triggers an instant mismatch.
+
+28
+00:01:30,326 --> 00:01:33,847
+Protecting our workers and trade secrets comes first.
+
+29
+00:01:33,917 --> 00:01:38,262
+Raw spreadsheets, worker National IDs, salary tables,
+
+30
+00:01:38,292 --> 00:01:42,039
+and factory pricing never go onto any outside database.
+
+31
+00:01:42,109 --> 00:01:46,068
+They stay locked inside our own local computer in Bangladesh.
+
+32
+00:01:46,138 --> 00:01:48,975
+Only short 64-character receipt codes and
+
+33
+00:01:49,005 --> 00:01:51,583
+monthly file counts go to the shared log.
+
+34
+00:01:52,133 --> 00:01:54,304
+Inside United Group, we already have
+
+35
+00:01:54,334 --> 00:01:56,807
+all the physical pieces under one roof.
+
+36
+00:01:56,877 --> 00:02:00,759
+We have Gunze United at Savar DEPZ with its 424 kilowatt-peak
+
+37
+00:02:00,789 --> 00:02:04,317
+solar roof and waste-heat steam, our LEED Platinum
+
+38
+00:02:04,347 --> 00:02:08,214
+garment unit, Comilla Spinning, and United Rotospin.
+
+39
+00:02:08,284 --> 00:02:12,001
+Linking these four plants turns our daily clean
+
+40
+00:02:12,031 --> 00:02:15,368
+energy and yarn quality into fast export proof.
+
+41
+00:02:15,918 --> 00:02:17,684
+Before we open the live software,
+
+42
+00:02:17,714 --> 00:02:20,822
+let us keep four everyday terms super simple.
+
+43
+00:02:20,892 --> 00:02:24,195
+A Digital Fingerprint is a short code calculated
+
+44
+00:02:24,225 --> 00:02:27,254
+from a file that changes if a single digit moves.
+
+45
+00:02:27,324 --> 00:02:31,320
+A Row Secret Code stops outsiders from guessing hidden salaries.
+
+46
+00:02:31,390 --> 00:02:33,609
+Our Local Vault holds real files,
+
+47
+00:02:33,639 --> 00:02:36,101
+and the Month-End Lock seals file counts.
+
+48
+00:02:36,651 --> 00:02:40,422
+Best of all, zero sewing or spinning machines ever pause,
+
+49
+00:02:40,452 --> 00:02:43,420
+and floor clerks spend under fifteen minutes
+
+50
+00:02:43,450 --> 00:02:45,785
+a week using Bangla or English templates.
+
+51
+00:02:45,855 --> 00:02:48,438
+Every cut-off date and plant priority
+
+52
+00:02:48,468 --> 00:02:50,093
+stays guided by our management team.
+
+53
+00:02:50,163 --> 00:02:53,779
+Next up in Part Two, we open the factory software screen by screen.
